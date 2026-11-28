@@ -1,0 +1,66 @@
+import Link from "next/link";
+import { Avatar, SectionTitle } from "@/components/ui";
+import { todayIso } from "@/lib/config";
+import { tl } from "@/lib/format";
+import { currentCompetition, getStandings } from "@/lib/services/competition";
+import { ConsultantForm } from "./ConsultantForm";
+
+export default async function ConsultantsPage({ searchParams }: { searchParams: Promise<{ q?: string; lig?: string; takim?: string; filtre?: string }> }) {
+  const comp = (await currentCompetition())!;
+  const { ds, st } = await getStandings(comp.id);
+  const sp = await searchParams;
+  const q = (sp.q ?? "").toLocaleLowerCase("tr");
+  const rows = ds.participations
+    .map((p) => ({ p, c: ds.consultants.find((c) => c.id === p.consultant_id)!, s: st.consultants.find((x) => x.consultantId === p.consultant_id) }))
+    .filter(({ c }) => c)
+    .filter(({ p, c }) =>
+      (!q || c.full_name.toLocaleLowerCase("tr").includes(q) || c.code.toLowerCase().includes(q)) && (!sp.lig || p.league_id === sp.lig) && (!sp.takim || p.team_id === sp.takim) &&
+      (!sp.filtre || (sp.filtre === "onaysiz" && p.active_status === "active" && !p.active_verified) || (sp.filtre === "pasif" && p.active_status === "passive") || (sp.filtre === "uygunsuz" && !p.prize_eligible)))
+    .sort((a, b) => a.c.code.localeCompare(b.c.code));
+  const leagues = [...ds.leagues].sort((a, b) => a.sort_order - b.sort_order);
+
+  return (
+    <>
+      <div className="card p-5">
+        <SectionTitle kicker="Yeni kayıt" title="Danışman ekle" />
+        <ConsultantForm leagues={leagues} teams={ds.teams} leagueLocked={false} />
+      </div>
+      <div className="card p-5">
+        <SectionTitle kicker={`${rows.length} kayıt`} title="Danışmanlar" />
+        <form className="mb-4 flex flex-wrap gap-2">
+          <input name="q" defaultValue={sp.q} placeholder="Ad / kod ara" className="input max-w-xs" />
+          <select name="lig" defaultValue={sp.lig ?? ""} className="input max-w-[180px]"><option value="">Tüm ligler</option>{leagues.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select>
+          <select name="takim" defaultValue={sp.takim ?? ""} className="input max-w-[180px]"><option value="">Tüm takımlar</option>{ds.teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
+          <select name="filtre" defaultValue={sp.filtre ?? ""} className="input max-w-[220px]">
+            <option value="">Tüm durumlar</option><option value="onaysiz">Aktiflik onayı bekleyen</option><option value="pasif">Pasif</option><option value="uygunsuz">Ödüle uygun değil</option>
+          </select>
+          <button className="btn-gold">Filtrele</button><Link href="/admin/danismanlar" className="btn-ghost">Temizle</Link>
+        </form>
+        <div className="overflow-x-auto">
+          <table className="table">
+            <thead><tr><th>Danışman</th><th>Lig</th><th>Takım</th><th>Aktiflik</th><th className="text-right">Ciro</th><th className="text-right">İşlem</th><th></th></tr></thead>
+            <tbody>
+              {rows.map(({ p, c, s }) => (
+                <tr key={p.id}>
+                  <td><div className="flex items-center gap-2"><Avatar name={c.full_name} url={c.photo_url} size={30} /><div><div className="font-semibold">{c.full_name}</div><div className="text-[11px] text-white/40">{c.code}</div></div></div></td>
+                  <td>{ds.leagues.find((l) => l.id === p.league_id)?.name ?? <span className="text-crimson-400">Atanmamış</span>}</td>
+                  <td>{ds.teams.find((t) => t.id === p.team_id)?.name ?? "—"}{ds.teams.some((t) => t.leader_consultant_id === c.id) && <span className="ml-1 text-gold-400">★</span>}</td>
+                  <td>
+                    {p.active_status === "passive" ? <span className="badge bg-white/10 text-white/60">Pasif</span>
+                      : p.active_verified ? <span className="badge bg-emerald-500/15 text-emerald-300">Aktif · doğrulandı</span>
+                      : <span className="badge bg-crimson-500/15 text-crimson-400">Aktif · onay bekliyor</span>}
+                    {!p.prize_eligible && <span className="badge ml-1 bg-crimson-500/20 text-crimson-400">Ödüle uygun değil</span>}
+                  </td>
+                  <td className="text-right tabular-nums">{tl(s?.revenue ?? 0)}</td>
+                  <td className="text-right">{s?.txCount ?? 0}</td>
+                  <td><Link href={`/admin/danismanlar/${c.id}`} className="btn-ghost btn-sm">Düzenle</Link></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-3 text-xs text-white/40">Lig, {comp.start_date} itibarıyla sabittir{todayIso() >= comp.start_date ? " (kilitli)" : ""}. Aktif üyeler takım şartlarında ancak belge + yönetim onayıyla sayılır.</p>
+      </div>
+    </>
+  );
+}

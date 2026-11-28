@@ -1,0 +1,41 @@
+@import "@fontsource/oswald/500.css";
+@import "@fontsource/oswald/700.css";
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/inter/800.css";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: dark; }
+body {
+  @apply bg-navy-950 text-white font-sans antialiased;
+  background-image:
+    radial-gradient(1200px 600px at 10% -10%, rgba(31, 63, 122, .55), transparent 60%),
+    radial-gradient(900px 500px at 110% 0%, rgba(220, 28, 46, .18), transparent 60%),
+    radial-gradient(800px 600px at 50% 120%, rgba(212, 175, 55, .10), transparent 60%);
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+@layer components {
+  .card { @apply rounded-2xl border border-white/10 bg-navy-900/70 backdrop-blur shadow-xl; }
+  .card-gold { @apply rounded-2xl border border-gold-500/40 bg-gradient-to-br from-navy-800/90 to-navy-950/90 shadow-gold; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed; }
+  .btn-gold { @apply btn bg-gradient-to-b from-gold-400 to-gold-600 text-navy-950 hover:from-gold-300 hover:to-gold-500; }
+  .btn-red { @apply btn bg-crimson-500 text-white hover:bg-crimson-400; }
+  .btn-ghost { @apply btn border border-white/15 bg-white/5 text-white hover:bg-white/10; }
+  .btn-sm { @apply px-2.5 py-1 text-xs; }
+  .input { @apply w-full rounded-lg border border-white/15 bg-navy-950/70 px-3 py-2 text-sm text-white placeholder-white/30 outline-none focus:border-gold-500 focus:ring-1 focus:ring-gold-500; }
+  .label { @apply mb-1 block text-xs font-semibold uppercase tracking-wider text-white/60; }
+  .h-display { @apply font-display uppercase tracking-wide; }
+  .table { @apply w-full text-sm; }
+  .table th { @apply border-b border-white/10 px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wider text-white/50; }
+  .table td { @apply border-b border-white/5 px-3 py-2 align-middle; }
+  .table tr:hover td { @apply bg-white/[.03]; }
+  .badge { @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold; }
+  .gold-text { @apply bg-gradient-to-b from-gold-300 via-gold-400 to-gold-600 bg-clip-text text-transparent; }
+}
+@media print {
+  body { background: white !important; color: black !important; }
+  .no-print { display: none !important; }
+}

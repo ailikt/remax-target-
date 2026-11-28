@@ -1,0 +1,34 @@
+import type {
+  AuditEntry, Competition, Consultant, Decision, ImportBatch, League, Participation, Profile,
+  RankingSnapshot, Referral, RevenueTotal, Team, Transaction,
+} from "../types";
+
+export interface Tables {
+  competitions: Competition;
+  leagues: League;
+  teams: Team;
+  consultants: Consultant;
+  participations: Participation;
+  transactions: Transaction;
+  revenue_totals: RevenueTotal;
+  referrals: Referral;
+  decisions: Decision;
+  ranking_snapshots: RankingSnapshot;
+  import_batches: ImportBatch;
+  audit_log: AuditEntry;
+  profiles: Profile;
+}
+export type TableName = keyof Tables;
+
+/** Veri deposu soyutlaması: demo (yerel dosya) ve Supabase (PostgreSQL) aynı arayüzü uygular. */
+export interface Store {
+  list<K extends TableName>(table: K, filter?: Partial<Tables[K]>): Promise<Tables[K][]>;
+  get<K extends TableName>(table: K, id: string): Promise<Tables[K] | null>;
+  insert<K extends TableName>(table: K, rows: Tables[K][]): Promise<void>;
+  update<K extends TableName>(table: K, id: string, patch: Partial<Tables[K]>): Promise<Tables[K]>;
+  remove<K extends TableName>(table: K, id: string): Promise<void>;
+  /** Her yazmada artan veri sürümü — ekranların otomatik yenilenmesi için */
+  version(): Promise<string>;
+  saveFile(bucket: "avatars" | "documents", name: string, data: Buffer, contentType: string): Promise<string>;
+  readFile(bucket: "avatars" | "documents", name: string): Promise<{ data: Buffer; contentType: string } | null>;
+}

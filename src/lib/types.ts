@@ -1,0 +1,212 @@
+// TARGET LEAGUE — ortak veri modelleri (veritabanı tablolarıyla birebir)
+
+export type Role = "admin" | "consultant";
+
+export interface CompetitionRules {
+  officeChampion: { minRevenue: number; prize: string };
+  team: {
+    minRevenue: number;
+    minActiveMembers: number;
+    minTransactingRatio: number; // 0.6 → aktif üyelerin %60'ı
+    includeLeader: boolean;
+    prize: string;
+  };
+  referral: { minRecruits: number; prize: string };
+  /** Ofis şampiyonu lig ödülü alamaz */
+  officeChampionExcludedFromLeague: boolean;
+  officialTerms: string[];
+}
+
+export interface Competition {
+  id: string;
+  name: string;
+  slug: string;
+  start_date: string; // YYYY-MM-DD (dahil)
+  end_date: string; // YYYY-MM-DD (dahil)
+  status: "draft" | "active" | "finalized";
+  rules: CompetitionRules;
+  finalized_at: string | null;
+  created_at: string;
+}
+
+export interface League {
+  id: string;
+  competition_id: string;
+  code: string; // GLADYATOR, KIRMIZI, MAVI
+  name: string;
+  min_revenue: number;
+  prize: string;
+  color: string; // tailwind token: gold | crimson | royal
+  sort_order: number;
+}
+
+export interface Team {
+  id: string;
+  competition_id: string;
+  name: string;
+  leader_consultant_id: string | null;
+}
+
+export interface Consultant {
+  id: string;
+  code: string;
+  full_name: string;
+  email: string | null;
+  phone: string | null;
+  photo_url: string | null;
+  created_at: string;
+}
+
+export type ActiveStatus = "active" | "passive";
+
+export interface Participation {
+  id: string;
+  competition_id: string;
+  consultant_id: string;
+  /** 1 Kasım (yarışma başlangıcı) itibarıyla resmi lig — yarışma boyunca sabit */
+  league_id: string | null;
+  team_id: string | null;
+  active_status: ActiveStatus;
+  /** Aktiflik belge + yönetim onayıyla doğrulandı mı */
+  active_verified: boolean;
+  active_document_url: string | null;
+  active_verified_by: string | null;
+  active_verified_at: string | null;
+  /** Bireysel ödüle uygunluk (yönetim diskalifiye edebilir) */
+  prize_eligible: boolean;
+  ineligible_reason: string | null;
+}
+
+export type TxStatus = "completed" | "deposit" | "bank_entry" | "offer" | "pending" | "cancelled";
+
+export interface Transaction {
+  id: string;
+  competition_id: string;
+  consultant_id: string;
+  /** İşlem / sözleşme numarası — tekrar eklemeyi engelleyen benzersiz anahtar */
+  external_ref: string;
+  transaction_date: string; // tapu devri tarihi
+  amount: number; // ofis cirosu (TL)
+  description: string | null;
+  status: TxStatus;
+  title_deed_transferred: boolean;
+  office_share_collected: boolean;
+  documents_verified: boolean;
+  verified_by: string | null;
+  verified_at: string | null;
+  voided: boolean;
+  void_reason: string | null;
+  source: "manual" | "import";
+  import_batch_id: string | null;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+/**
+ * Yönetici tarafından girilen doğrulanmış toplam sezon cirosu kaydı (snapshot).
+ * as_of_date tarihine kadarki TÜM doğrulanmış işlemleri kapsar.
+ * Etkin ciro = son toplam kaydı + as_of_date'ten SONRA tarihli uygun işlemler.
+ */
+export interface RevenueTotal {
+  id: string;
+  competition_id: string;
+  consultant_id: string;
+  verified_total: number;
+  completed_count: number;
+  approved_referrals: number | null;
+  as_of_date: string;
+  verified_confirmation: boolean; // zorunlu: true
+  source: "manual" | "import";
+  import_batch_id: string | null;
+  note: string | null;
+  created_by: string;
+  created_at: string;
+  superseded: boolean;
+}
+
+export interface Referral {
+  id: string;
+  competition_id: string;
+  referrer_consultant_id: string;
+  recruit_name: string;
+  recruit_join_date: string;
+  status: "pending" | "approved" | "rejected";
+  note: string | null;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  created_by: string;
+  created_at: string;
+}
+
+export type DecisionCategory = string; // "office" | `league:${id}` | "team"
+
+export interface Decision {
+  id: string;
+  competition_id: string;
+  category: DecisionCategory;
+  winner_id: string; // consultant_id veya team_id
+  candidate_ids: string[];
+  note: string;
+  decided_by: string;
+  decided_at: string;
+  revoked: boolean;
+}
+
+export interface RankingSnapshot {
+  id: string;
+  competition_id: string;
+  label: string;
+  week_start: string;
+  published_at: string;
+  published_by: string;
+  archived: boolean;
+  data: import("./engine/types").StandingsResult;
+}
+
+export interface ImportBatch {
+  id: string;
+  competition_id: string;
+  kind: "totals" | "transactions";
+  file_name: string;
+  file_hash: string;
+  status: "preview" | "applied" | "cancelled";
+  preview: unknown;
+  created_by: string;
+  created_at: string;
+  applied_at: string | null;
+}
+
+export interface AuditEntry {
+  id: string;
+  competition_id: string | null;
+  actor_id: string;
+  actor_name: string;
+  action: string;
+  entity: string;
+  entity_id: string | null;
+  before: unknown;
+  after: unknown;
+  at: string;
+}
+
+export interface Profile {
+  id: string; // auth user id
+  email: string;
+  role: Role;
+  consultant_id: string | null;
+  display_name: string;
+  password_hash?: string | null; // yalnızca demo modunda
+}
+
+export interface Dataset {
+  competition: Competition;
+  leagues: League[];
+  teams: Team[];
+  consultants: Consultant[];
+  participations: Participation[];
+  transactions: Transaction[];
+  totals: RevenueTotal[];
+  referrals: Referral[];
+  decisions: Decision[];
+}

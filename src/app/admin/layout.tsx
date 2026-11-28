@@ -1,0 +1,52 @@
+import Link from "next/link";
+import { AppHeader } from "@/components/AppHeader";
+import { requireAdmin } from "@/lib/auth/session";
+import { currentCompetition, listCompetitions } from "@/lib/services/competition";
+import { switchCompetitionAction } from "./actions";
+
+export const dynamic = "force-dynamic";
+
+const NAV = [
+  ["/admin", "Genel Bakış", "📊"],
+  ["/admin/danismanlar", "Danışmanlar", "👤"],
+  ["/admin/takimlar", "Takımlar", "🛡️"],
+  ["/admin/islemler", "İşlemler", "🧾"],
+  ["/admin/ciro", "Toplam Ciro", "💰"],
+  ["/admin/aktarim", "Excel / CSV Aktarım", "📥"],
+  ["/admin/referanslar", "Referanslar", "🤝"],
+  ["/admin/kararlar", "Yönetim Kararları", "⚖️"],
+  ["/admin/yayin", "Haftalık Yayın", "📣"],
+  ["/admin/yarisma", "Yarışma & Kurallar", "🏆"],
+  ["/admin/raporlar", "Raporlar", "📄"],
+  ["/admin/kayitlar", "Değişiklik Kayıtları", "🕘"],
+];
+
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  const user = await requireAdmin();
+  const comp = await currentCompetition();
+  const all = await listCompetitions();
+  return (
+    <>
+      <AppHeader user={user} competitionName={comp?.name} />
+      <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 lg:grid-cols-[230px_1fr]">
+        <aside className="no-print space-y-3">
+          <form action={switchCompetitionAction} className="card p-3">
+            <label className="label">Yarışma</label>
+            <select name="id" defaultValue={comp?.id} className="input">
+              {all.map((c) => <option key={c.id} value={c.id}>{c.name}{c.status === "draft" ? " (taslak)" : c.status === "finalized" ? " (kesin)" : ""}</option>)}
+            </select>
+            <button className="btn-ghost btn-sm mt-2 w-full">Değiştir</button>
+          </form>
+          <nav className="card flex gap-1 overflow-x-auto p-2 lg:flex-col">
+            {NAV.map(([href, label, icon]) => (
+              <Link key={href} href={href} className="flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-white/80 hover:bg-white/10 hover:text-white">
+                <span>{icon}</span>{label}
+              </Link>
+            ))}
+          </nav>
+        </aside>
+        <main className="min-w-0 space-y-6">{children}</main>
+      </div>
+    </>
+  );
+}

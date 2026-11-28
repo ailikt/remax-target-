@@ -1,0 +1,34 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { createServerClient } from "@supabase/ssr";
+
+const PROTECTED = ["/admin", "/panel", "/siralama"];
+
+export async function middleware(req: NextRequest) {
+  let res = NextResponse.next({ request: req });
+  const supa = process.env.DATA_MODE !== "demo" && process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  let authed = false;
+  if (supa) {
+    const sb = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+      cookies: {
+        getAll: () => req.cookies.getAll(),
+        setAll: (list) => {
+          list.forEach(({ name, value }) => req.cookies.set(name, value));
+          res = NextResponse.next({ request: req });
+          list.forEach(({ name, value, options }) => res.cookies.set(name, value, options));
+        },
+      },
+    });
+    const { data } = await sb.auth.getUser();
+    authed = !!data.user;
+  } else {
+    authed = !!req.cookies.get("tl_session");
+  }
+  if (!authed && PROTECTED.some((p) => req.nextUrl.pathname.startsWith(p))) {
+    return NextResponse.redirect(new URL("/giris", req.url));
+  }
+  res.headers.set("X-Frame-Options", "SAMEORIGIN");
+  res.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  return res;
+}
+
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|api/version).*)"] };

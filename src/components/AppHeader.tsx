@@ -1,0 +1,29 @@
+import Link from "next/link";
+import { Wordmark } from "./Brand";
+import { logoutAction } from "@/app/giris/actions";
+import type { SessionUser } from "@/lib/auth/session";
+import { isDemo } from "@/lib/config";
+
+export function AppHeader({ user, competitionName }: { user: SessionUser; competitionName?: string }) {
+  const links = user.role === "admin"
+    ? [["/admin", "Yönetim"], ["/siralama", "Sıralamalar"], ["/panel", "Danışman Görünümü"], ["/tv", "TV Modu"]]
+    : [["/panel", "Panelim"], ["/siralama", "Sıralamalar"], ["/tv", "TV Modu"]];
+  return (
+    <header className="no-print sticky top-0 z-30 border-b border-white/10 bg-navy-950/85 backdrop-blur">
+      {isDemo() && <div className="bg-gradient-to-r from-crimson-600 via-crimson-500 to-crimson-600 py-1 text-center text-[11px] font-bold uppercase tracking-widest">Demo modu · Kurgusal veriler · Gerçek verilerden ayrıdır</div>}
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+        <Link href="/" className="flex items-center gap-4">
+          <Wordmark />
+          {competitionName && <span className="hidden border-l border-white/15 pl-4 text-sm font-semibold text-gold-300 md:block">{competitionName}</span>}
+        </Link>
+        <nav className="flex flex-wrap items-center gap-1 text-sm">
+          {links.map(([href, label]) => (
+            <Link key={href} href={href} className="rounded-lg px-3 py-1.5 font-semibold text-white/80 hover:bg-white/10 hover:text-white">{label}</Link>
+          ))}
+          <span className="mx-2 hidden text-xs text-white/50 sm:inline">{user.display_name}</span>
+          <form action={logoutAction}><button className="btn-ghost btn-sm">Çıkış</button></form>
+        </nav>
+      </div>
+    </header>
+  );
+}
