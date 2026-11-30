@@ -1,10 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { supabasePublicKey } from "../config";
 
 /** Kullanıcı oturumlu Supabase istemcisi (anon key + çerez) — yalnızca kimlik doğrulama için */
 export async function supabaseAuthClient() {
   const store = await cookies();
-  return createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+  return createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, supabasePublicKey(), {
     cookies: {
       getAll: () => store.getAll(),
       setAll: (list) => {

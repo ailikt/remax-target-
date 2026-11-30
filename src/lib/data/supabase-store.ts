@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Store, TableName, Tables } from "./store";
+import { supabaseSecretKey } from "../config";
 
 /**
  * GERÇEK veri deposu — Supabase PostgreSQL.
@@ -9,7 +10,7 @@ import type { Store, TableName, Tables } from "./store";
 export class SupabaseStore implements Store {
   private db: SupabaseClient;
   constructor() {
-    this.db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+    this.db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, supabaseSecretKey(), {
       auth: { persistSession: false, autoRefreshToken: false },
     });
   }

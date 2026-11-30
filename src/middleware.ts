@@ -1,14 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { supabasePublicKey } from "./lib/config";
 
 const PROTECTED = ["/admin", "/panel", "/siralama", "/sifre"];
 
 export async function middleware(req: NextRequest) {
   let res = NextResponse.next({ request: req });
-  const supa = process.env.DATA_MODE !== "demo" && process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const supa = process.env.DATA_MODE !== "demo" && process.env.NEXT_PUBLIC_SUPABASE_URL && supabasePublicKey();
   let authed = false;
   if (supa) {
-    const sb = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    const sb = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, supabasePublicKey(), {
       cookies: {
         getAll: () => req.cookies.getAll(),
         setAll: (list) => {
