@@ -241,6 +241,16 @@ create policy read_meta on public.app_meta for select to authenticated using (tr
 
 -- anon rolüne hiçbir tablo erişimi verilmez (RLS + politika yok = erişim yok)
 
+-- ------------------------------------------------------------------ API ERİŞİM YETKİLERİ
+-- (Supabase'in "Grant API access" ayarından bağımsız olarak açıkça verilir; satır erişimini RLS sınırlar)
+grant usage on schema public to anon, authenticated, service_role;
+grant all on all tables in schema public to service_role;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+revoke all on all tables in schema public from anon;
+grant execute on function public.is_admin() to authenticated, service_role;
+grant execute on function public.my_consultant_id() to authenticated, service_role;
+grant execute on function public.bump_data_version() to service_role;
+
 -- ------------------------------------------------------------------ DEPOLAMA
 insert into storage.buckets (id, name, public) values ('avatars', 'avatars', false) on conflict do nothing;
 insert into storage.buckets (id, name, public) values ('documents', 'documents', false) on conflict do nothing;
