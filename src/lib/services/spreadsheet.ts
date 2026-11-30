@@ -84,11 +84,13 @@ function mapHeaders(headers: string[], keys: readonly { key: string; header: str
 
 export async function parseSheet(buf: Buffer, fileName: string, keys: readonly { key: string; header: string }[]) {
   let matrix: Cell[][] = [];
-  if (/\.csv$/i.test(fileName)) {
+  // Uzantıya değil içeriğe bak: tabletler .xlsx dosyasını ".zip" olarak kaydedebiliyor (xlsx = zip, "PK" ile başlar)
+  const isXlsx = buf.length > 4 && buf[0] === 0x50 && buf[1] === 0x4b;
+  if (!isXlsx && /\.(csv|txt)$/i.test(fileName)) {
     const text = buf.toString("utf8").replace(/^﻿/, "");
     const res = Papa.parse<string[]>(text, { skipEmptyLines: true, delimiter: "" });
     matrix = res.data;
-  } else if (/\.xlsx$/i.test(fileName)) {
+  } else if (isXlsx) {
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(buf as unknown as ArrayBuffer);
     const ws = wb.worksheets[0];
@@ -105,7 +107,7 @@ export async function parseSheet(buf: Buffer, fileName: string, keys: readonly {
       matrix.push(vals);
     });
   } else {
-    throw new Error("Yalnızca .xlsx veya .csv dosyaları desteklenir");
+    throw new Error("Yalnızca Excel (.xlsx) veya .csv dosyaları desteklenir (eski .xls ise Excel'de 'Farklı Kaydet → .xlsx' yapın)");
   }
   if (matrix.length === 0) throw new Error("Dosya boş");
   const headers = matrix[0].map((h) => String(h ?? ""));

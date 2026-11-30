@@ -74,9 +74,9 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
         <a href="/api/sablon/danisman" className="btn-ghost mb-3">⬇ Danışman şablonunu indir</a>
         <ActionForm action={previewImportAction} className="grid gap-3 md:grid-cols-2">
           <input type="hidden" name="kind" value="consultants" />
-          <div><label className="label">Dosya (.xlsx / .csv)</label><input name="file" type="file" required accept=".xlsx,.csv" className="input" /></div>
+          <div><label className="label">Dosya (.xlsx / .csv)</label><input name="file" type="file" required accept=".xlsx,.csv,.zip,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" className="input" /></div>
           <div><label className="label">Ciro geçerlilik tarihi (dosyada ciro varsa)</label><input name="as_of_date" type="date" defaultValue={asOf} min={comp.start_date} max={comp.end_date} className="input" /></div>
-          <label className="flex items-start gap-2 text-sm md:col-span-2"><input type="checkbox" name="confirmed" className="mt-0.5 h-4 w-4 accent-[#d4af37]" />Dosyada ciro varsa: bu ciroların <b>doğrulanmış yarışma cirosu</b> olduğunu onaylıyorum (yalnızca tamamlanmış, tapusu devredilmiş, ofis payı tahsil edilmiş, belgeli işlemler).</label>
+          <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-gold-500/40 bg-gold-500/5 p-3 text-sm md:col-span-2"><input type="checkbox" name="confirmed" className="mt-0.5 h-6 w-6 shrink-0 accent-[#d4af37]" /><span>Dosyada ciro varsa: bu ciroların <b>doğrulanmış yarışma cirosu</b> olduğunu onaylıyorum (yalnızca tamamlanmış, tapusu devredilmiş, ofis payı tahsil edilmiş, belgeli işlemler).</span></label>
           <div><button className="btn-gold">Ön izleme oluştur</button></div>
         </ActionForm>
       </div>
@@ -88,10 +88,10 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
           <a href="/api/sablon/toplam" className="btn-ghost btn-sm mb-4">⬇ Excel şablonunu indir (mevcut danışmanlarla)</a>
           <ActionForm action={previewImportAction} className="space-y-3">
             <input type="hidden" name="kind" value="totals" />
-            <div><label className="label">Dosya (.xlsx / .csv)</label><input name="file" type="file" required accept=".xlsx,.csv" className="input" /></div>
+            <div><label className="label">Dosya (.xlsx / .csv)</label><input name="file" type="file" required accept=".xlsx,.csv,.zip,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" className="input" /></div>
             <div><label className="label">Toplamların geçerlilik tarihi</label><input name="as_of_date" type="date" required defaultValue={asOf} min={comp.start_date} max={comp.end_date} className="input" /></div>
-            <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="confirmed" required className="mt-0.5 h-4 w-4 accent-[#d4af37]" />Dosyadaki toplamların <b>doğrulanmış yarışma cirosu</b> olduğunu onaylıyorum.</label>
-            <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="active_verified" className="mt-0.5 h-4 w-4 accent-[#d4af37]" />Dosyadaki aktiflik durumları belgelerle doğrulanmıştır.</label>
+            <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="confirmed" required className="mt-0.5 h-5 w-5 shrink-0 accent-[#d4af37]" /><span>Dosyadaki toplamların <b>doğrulanmış yarışma cirosu</b> olduğunu onaylıyorum.</span></label>
+            <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="active_verified" className="mt-0.5 h-5 w-5 shrink-0 accent-[#d4af37]" /><span>Dosyadaki aktiflik durumları belgelerle doğrulanmıştır.</span></label>
             <button className="btn-gold">Ön izleme oluştur</button>
           </ActionForm>
         </div>
@@ -101,7 +101,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
           <a href="/api/sablon/islem" className="btn-ghost btn-sm mb-4">⬇ İşlem şablonunu indir</a>
           <ActionForm action={previewImportAction} className="space-y-3">
             <input type="hidden" name="kind" value="transactions" />
-            <div><label className="label">Dosya (.xlsx / .csv)</label><input name="file" type="file" required accept=".xlsx,.csv" className="input" /></div>
+            <div><label className="label">Dosya (.xlsx / .csv)</label><input name="file" type="file" required accept=".xlsx,.csv,.zip,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" className="input" /></div>
             <button className="btn-gold">Ön izleme oluştur</button>
           </ActionForm>
         </div>

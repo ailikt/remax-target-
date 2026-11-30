@@ -33,9 +33,7 @@ export default async function TotalsPage() {
           <div><label className="label">Onaylı referans sayısı</label><input name="approved_referrals" type="number" min={0} className="input" placeholder="Boş = kayıtlardan" /></div>
           <div className="sm:col-span-2 lg:col-span-3"><label className="label">Not</label><input name="note" className="input" placeholder="Ör. muhasebe mutabakatı" /></div>
           <label className="flex items-start gap-2 text-sm sm:col-span-2 lg:col-span-3">
-            <input type="checkbox" name="confirmed" required className="mt-0.5 h-4 w-4 accent-[#d4af37]" />
-            Girilen tutarın; yalnızca tamamlanmış, tapu devri gerçekleşmiş, ofis payı tahsil edilmiş ve belgelerle doğrulanmış işlemlerden oluşan <b>doğrulanmış yarışma cirosu</b> olduğunu onaylıyorum.
-          </label>
+            <input type="checkbox" name="confirmed" required className="mt-0.5 h-5 w-5 shrink-0 accent-[#d4af37]" /><span>Girilen tutarın; yalnızca tamamlanmış, tapu devri gerçekleşmiş, ofis payı tahsil edilmiş ve belgelerle doğrulanmış işlemlerden oluşan <b>doğrulanmış yarışma cirosu</b> olduğunu onaylıyorum.</span></label>
           <div><button className="btn-gold">Toplamı kaydet</button></div>
         </ActionForm>
       </div>
