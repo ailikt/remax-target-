@@ -141,6 +141,27 @@ export async function createAccount(actor: Actor, consultantId: string, email: s
   await audit(actor, "account.upsert", "profile", consultantId, null, { email }, null);
 }
 
+/** Tüm katılımcılara (e-postası olup hesabı olmayan) ortak başlangıç şifresiyle hesap açar */
+export async function createAccountsBulk(actor: Actor, competitionId: string, password: string) {
+  if (password.length < 8) fail("Başlangıç şifresi en az 8 karakter olmalı");
+  const s = getStore();
+  const parts = await s.list("participations", { competition_id: competitionId });
+  const profiles = await s.list("profiles");
+  let created = 0;
+  const noEmail: string[] = [];
+  const errors: string[] = [];
+  for (const p of parts) {
+    if (profiles.some((x) => x.consultant_id === p.consultant_id)) continue;
+    const c = await s.get("consultants", p.consultant_id);
+    if (!c) continue;
+    if (!c.email) { noEmail.push(c.full_name); continue; }
+    try { await createAccount(actor, c.id, c.email, password); created++; }
+    catch (e) { errors.push(`${c.full_name}: ${e instanceof Error ? e.message : "hata"}`); }
+  }
+  await audit(actor, "account.bulk_create", "profile", null, null, { created, noEmail, errors }, competitionId);
+  return { created, noEmail, errors };
+}
+
 export async function removeParticipation(actor: Actor, participationId: string) {
   const s = getStore();
   const p = (await s.get("participations", participationId)) ?? fail("Kayıt bulunamadı");

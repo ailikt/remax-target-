@@ -167,7 +167,7 @@ export interface RankingSnapshot {
 export interface ImportBatch {
   id: string;
   competition_id: string;
-  kind: "totals" | "transactions";
+  kind: "totals" | "transactions" | "consultants";
   file_name: string;
   file_hash: string;
   status: "preview" | "applied" | "cancelled";

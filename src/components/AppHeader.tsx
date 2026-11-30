@@ -20,7 +20,7 @@ export function AppHeader({ user, competitionName }: { user: SessionUser; compet
           {links.map(([href, label]) => (
             <Link key={href} href={href} className="rounded-lg px-3 py-1.5 font-semibold text-white/80 hover:bg-white/10 hover:text-white">{label}</Link>
           ))}
-          <span className="mx-2 hidden text-xs text-white/50 sm:inline">{user.display_name}</span>
+          <Link href="/sifre" title="Şifre değiştir" className="mx-2 text-xs text-white/50 hover:text-gold-300"><span className="hidden sm:inline">{user.display_name} · </span>Şifre</Link>
           <form action={logoutAction}><button className="btn-ghost btn-sm">Çıkış</button></form>
         </nav>
       </div>

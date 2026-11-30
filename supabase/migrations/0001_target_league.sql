@@ -154,7 +154,7 @@ create table if not exists public.ranking_snapshots (
 create table if not exists public.import_batches (
   id uuid primary key default gen_random_uuid(),
   competition_id uuid not null references public.competitions(id) on delete cascade,
-  kind text not null check (kind in ('totals','transactions')),
+  kind text not null check (kind in ('totals','transactions','consultants')),
   file_name text not null,
   file_hash text not null,
   status text not null check (status in ('preview','applied','cancelled')),

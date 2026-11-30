@@ -84,3 +84,29 @@ describe("işlem aktarımı ve manuel kayıt", () => {
     await expect(saveTransaction(actor, C, { ...base, external_ref: "m-2", transaction_date: "2026-11-25", amount: 100_000 })).rejects.toThrow(/zaten kayıtlı/);
   });
 });
+
+describe("toplu danışman ekleme", () => {
+  const csv = (rows: string[]) => Buffer.from("Danışman Kodu;Ad Soyad;E-posta;Telefon;Lig;Takım;Takım Lideri;Aktiflik Durumu\n" + rows.join("\n"));
+  it("yeni danışman ve takım oluşturur, lideri atar; hatalıları bildirir", async () => {
+    const { previewConsultants } = await import("@/lib/services/imports");
+    const buf = csv([
+      "YN1;Ayşe Yeni;ayse@x.com;;Mavi Lig;Yeni Takım;Evet;Aktif",
+      "YN2;Ali Yeni;ali@x.com;;Kırmızı;Yeni Takım;Hayır;",
+      "YN3;Hatalı Lig;;;Altın Lig;;;",
+      "YN2;Tekrar;;;Mavi;;;",
+      "TL001;Deniz Aksoy;tl001@demo.targetleague;;Gladyatör Lig;Target Aslanları;Evet;Aktif",
+    ]);
+    const pv = await previewConsultants(C, buf, "d.csv");
+    expect(pv.summary.new).toBe(2);
+    expect(pv.summary.error).toBe(1);
+    expect(pv.summary.duplicate).toBe(1);
+    expect(pv.summary.unchanged).toBe(1);
+    const b = await createPreviewBatch(actor, C, buf, pv);
+    expect((await applyBatch(actor, b.id)).applied).toBe(2);
+    const { ds, st } = await getStandings(C);
+    const team = ds.teams.find((t) => t.name === "Yeni Takım")!;
+    expect(team).toBeTruthy();
+    expect(ds.consultants.find((c) => c.id === team.leader_consultant_id)?.code).toBe("YN1");
+    expect(st.consultants.find((c) => c.code === "YN2")?.leagueName).toBe("Kırmızı Lig");
+  });
+});

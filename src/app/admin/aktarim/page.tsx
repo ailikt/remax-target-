@@ -31,7 +31,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
     <>
       {batch && pv && (
         <div className="card-gold p-5">
-          <SectionTitle kicker={pv.kind === "totals" ? "Toplam ciro aktarımı · ön izleme" : "Yeni işlem aktarımı · ön izleme"} title={batch.file_name}
+          <SectionTitle kicker={pv.kind === "consultants" ? "Toplu danışman ekleme · ön izleme" : pv.kind === "totals" ? "Toplam ciro aktarımı · ön izleme" : "Yeni işlem aktarımı · ön izleme"} title={batch.file_name}
             right={<span className={`badge ${batch.status === "preview" ? "bg-gold-500/15 text-gold-300" : batch.status === "applied" ? "bg-emerald-500/15 text-emerald-300" : "bg-white/10"}`}>{batch.status === "preview" ? "Onay bekliyor — veritabanı henüz değişmedi" : batch.status === "applied" ? "Uygulandı" : "İptal edildi"}</span>} />
           {pv.duplicateFileOf && <div className="mb-3 rounded-lg border border-crimson-500/50 bg-crimson-500/15 p-3 text-sm text-crimson-400">⚠ Bu dosyanın aynısı daha önce uygulandı: {pv.duplicateFileOf}. Ciro iki kez hesaplanmasın diye bu aktarım uygulanamaz.</div>}
           {pv.missingColumns.length > 0 && <div className="mb-3 text-sm text-gold-200">Bulunamayan isteğe bağlı sütunlar: {pv.missingColumns.join(", ")}</div>}
@@ -68,6 +68,19 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
         </div>
       )}
 
+      <div className="card p-5">
+        <SectionTitle kicker="Aktarım 0 · ilk kurulum" title="Toplu danışman ekleme" />
+        <p className="mb-3 text-sm text-white/60">Danışman listesini (kod, ad soyad, e-posta, telefon, lig, takım, takım lideri, aktiflik) tek seferde ekler veya günceller. Olmayan takımlar otomatik oluşturulur. Ciroya dokunmaz.</p>
+        <div className="flex flex-wrap items-end gap-3">
+          <a href="/api/sablon/danisman" className="btn-ghost">⬇ Danışman şablonunu indir</a>
+          <ActionForm action={previewImportAction} className="flex flex-1 flex-wrap items-end gap-2">
+            <input type="hidden" name="kind" value="consultants" />
+            <input name="file" type="file" required accept=".xlsx,.csv" className="input min-w-[200px] flex-1" />
+            <button className="btn-gold">Ön izleme oluştur</button>
+          </ActionForm>
+        </div>
+      </div>
+
       <div className="grid gap-6 xl:grid-cols-2">
         <div className="card p-5">
           <SectionTitle kicker="Aktarım 1" title="Toplam ciro aktarımı" />
@@ -101,7 +114,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
           <tbody>
             {history.map((b) => (
               <tr key={b.id}>
-                <td>{b.file_name}</td><td>{b.kind === "totals" ? "Toplam ciro" : "İşlem"}</td>
+                <td>{b.file_name}</td><td>{b.kind === "consultants" ? "Danışman" : b.kind === "totals" ? "Toplam ciro" : "İşlem"}</td>
                 <td>{b.status === "applied" ? "Uygulandı" : b.status === "preview" ? "Ön izleme" : "İptal"}</td>
                 <td>{dateTimeTr(b.created_at)}</td><td>{dateTimeTr(b.applied_at)}</td>
                 <td><Link href={`/admin/aktarim?onizleme=${b.id}`} className="btn-ghost btn-sm">Aç</Link></td>

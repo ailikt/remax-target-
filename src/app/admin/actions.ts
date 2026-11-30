@@ -6,7 +6,7 @@ import { z } from "zod";
 import { assertAdmin } from "@/lib/auth/session";
 import * as A from "@/lib/services/admin";
 import { createCompetition, currentCompetition } from "@/lib/services/competition";
-import { applyBatch, cancelBatch, createPreviewBatch, previewTotals, previewTransactions } from "@/lib/services/imports";
+import { applyBatch, cancelBatch, createPreviewBatch, previewConsultants, previewTotals, previewTransactions } from "@/lib/services/imports";
 import type { CompetitionRules } from "@/lib/types";
 import { todayIso } from "@/lib/config";
 
@@ -70,6 +70,13 @@ export async function accountAction(_: ActionState, fd: FormData) {
   return run(async (actor) => {
     await A.createAccount(actor, str(fd, "consultant_id"), str(fd, "email"), str(fd, "password"));
     return "Danışman hesabı kaydedildi.";
+  });
+}
+export async function bulkAccountsAction(_: ActionState, fd: FormData) {
+  return run(async (actor, cid) => {
+    const r = await A.createAccountsBulk(actor, cid, str(fd, "password"));
+    const extra = [r.noEmail.length ? `E-postası olmayan ${r.noEmail.length} kişi atlandı: ${r.noEmail.join(", ")}` : "", r.errors.length ? `Hatalar: ${r.errors.join("; ")}` : ""].filter(Boolean).join(" · ");
+    return `${r.created} danışmana hesap açıldı.${extra ? " " + extra : ""}`;
   });
 }
 export async function removeParticipationAction(_: ActionState, fd: FormData) {
@@ -136,7 +143,7 @@ export async function previewImportAction(_: ActionState, fd: FormData) {
     if (f.size > 5 * 1024 * 1024) throw new Error("Dosya en fazla 5 MB olabilir");
     const buf = Buffer.from(await f.arrayBuffer());
     const kind = str(fd, "kind");
-    const preview = kind === "totals"
+    const preview = kind === "consultants" ? await previewConsultants(cid, buf, f.name) : kind === "totals"
       ? await previewTotals(cid, buf, f.name, { asOfDate: str(fd, "as_of_date") || todayIso(), verifiedConfirmation: bool(fd, "confirmed"), activeVerified: bool(fd, "active_verified") })
       : await previewTransactions(cid, buf, f.name);
     const batch = await createPreviewBatch(actor, cid, buf, preview);

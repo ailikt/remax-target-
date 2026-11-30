@@ -27,6 +27,17 @@ export const TX_COLUMNS = [
   { key: "desc", header: "Açıklama", width: 30 },
 ] as const;
 
+export const CONSULTANT_COLUMNS = [
+  { key: "code", header: "Danışman Kodu", width: 16 },
+  { key: "name", header: "Ad Soyad", width: 26 },
+  { key: "email", header: "E-posta", width: 30 },
+  { key: "phone", header: "Telefon", width: 18 },
+  { key: "league", header: "Lig", width: 16 },
+  { key: "team", header: "Takım", width: 22 },
+  { key: "leader", header: "Takım Lideri", width: 14 },
+  { key: "active", header: "Aktiflik Durumu", width: 16 },
+] as const;
+
 export const norm = (s: string) =>
   s.toLocaleLowerCase("tr").replace(/ı/g, "i").replace(/ğ/g, "g").replace(/ü/g, "u").replace(/ş/g, "s").replace(/ö/g, "o").replace(/ç/g, "c").replace(/[^a-z0-9]/g, "");
 
@@ -47,6 +58,9 @@ const ALIASES: Record<string, string[]> = {
   share: ["ofispayitahsil", "ofispayi", "ofispayitahsiledildi"],
   docs: ["belgedogrulandi", "belge", "belgeler"],
   desc: ["aciklama", "not"],
+  email: ["eposta", "email", "mail", "epostaadresi"],
+  phone: ["telefon", "tel", "gsm", "cep", "ceptelefonu"],
+  leader: ["takimlideri", "lider", "liderlik"],
 };
 
 function mapHeaders(headers: string[], keys: readonly { key: string; header: string }[]) {

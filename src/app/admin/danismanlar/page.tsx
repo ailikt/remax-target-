@@ -3,6 +3,8 @@ import { Avatar, SectionTitle } from "@/components/ui";
 import { todayIso } from "@/lib/config";
 import { tl } from "@/lib/format";
 import { currentCompetition, getStandings } from "@/lib/services/competition";
+import { ActionForm } from "@/components/ActionForm";
+import { bulkAccountsAction } from "../actions";
 import { ConsultantForm } from "./ConsultantForm";
 
 export default async function ConsultantsPage({ searchParams }: { searchParams: Promise<{ q?: string; lig?: string; takim?: string; filtre?: string }> }) {
@@ -21,8 +23,23 @@ export default async function ConsultantsPage({ searchParams }: { searchParams: 
 
   return (
     <>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="card p-5">
+          <SectionTitle kicker="Çok sayıda danışman" title="Excel ile toplu ekle" />
+          <p className="mb-3 text-sm text-white/60">Şablonu indirin, listenizi yapıştırın ve yükleyin. Önce ön izleme gösterilir.</p>
+          <Link href="/admin/aktarim" className="btn-gold">📥 Toplu danışman ekleme</Link>
+        </div>
+        <div className="card p-5">
+          <SectionTitle kicker="Giriş hesapları" title="Toplu hesap aç" />
+          <p className="mb-3 text-sm text-white/60">E-postası olan ve henüz hesabı olmayan herkese bu başlangıç şifresiyle hesap açılır. Danışmanlar ilk girişte üst menüdeki <b>Şifre</b> bağlantısından kendi şifrelerini belirler.</p>
+          <ActionForm action={bulkAccountsAction} className="flex flex-wrap gap-2" confirm="Hesabı olmayan tüm danışmanlara hesap açılsın mı?" resetOnSuccess>
+            <input name="password" type="text" required minLength={8} placeholder="Başlangıç şifresi (min. 8)" className="input flex-1" />
+            <button className="btn-gold">Hesapları aç</button>
+          </ActionForm>
+        </div>
+      </div>
       <div className="card p-5">
-        <SectionTitle kicker="Yeni kayıt" title="Danışman ekle" />
+        <SectionTitle kicker="Yeni kayıt" title="Danışman ekle (tek tek)" />
         <ConsultantForm leagues={leagues} teams={ds.teams} leagueLocked={false} />
       </div>
       <div className="card p-5">

@@ -10,7 +10,10 @@ import { latestTotal, transactionEligibility } from "../engine/engine";
 import type { ImportBatch, Participation, RevenueTotal, Transaction } from "../types";
 import { audit, type Actor } from "./audit";
 import { loadDataset } from "./competition";
+import { saveConsultant, saveTeam } from "./admin";
+import { todayIso } from "../config";
 import {
+  CONSULTANT_COLUMNS, parseBool as parseYes,
   TOTALS_COLUMNS, TX_COLUMNS, norm, parseActive, parseAmount, parseBool, parseDate, parseInt0, parseSheet, parseTxStatus,
 } from "./spreadsheet";
 
@@ -29,7 +32,7 @@ export interface PreviewRow {
 }
 
 export interface ImportPreview {
-  kind: "totals" | "transactions";
+  kind: "totals" | "transactions" | "consultants";
   fileName: string;
   missingColumns: string[];
   asOfDate?: string;
@@ -169,6 +172,110 @@ export async function previewTransactions(competitionId: string, buf: Buffer, fi
   return { kind: "transactions", fileName, missingColumns: missing, rows: out, summary: summarize(out), duplicateFileOf: await duplicateFile(competitionId, "transactions", fileHash(buf)) };
 }
 
+// ---------------------------------------------------------------- TOPLU DANIŞMAN
+export async function previewConsultants(competitionId: string, buf: Buffer, fileName: string): Promise<ImportPreview> {
+  const ds = await loadDataset(competitionId);
+  const all = await getStore().list("consultants");
+  const { rows, missing } = await parseSheet(buf, fileName, CONSULTANT_COLUMNS);
+  const req = ["Danışman Kodu", "Ad Soyad", "Lig"];
+  const miss = missing.filter((m) => req.includes(m));
+  if (miss.length) throw new Error(`Zorunlu sütunlar eksik: ${miss.join(", ")}`);
+  const started = todayIso() >= ds.competition.start_date;
+  const leagueOf = (v: string) => {
+    const n = norm(v).replace(/lig$/, "");
+    return ds.leagues.find((l) => norm(l.name).replace(/lig$/, "") === n || norm(l.code) === n) ?? null;
+  };
+  const seenCodes = new Set<string>();
+  const seenEmails = new Set<string>();
+  const leaderOfTeam = new Map<string, string>();
+  const out: PreviewRow[] = [];
+  for (const r of rows) {
+    const code = String(r.code ?? "").trim().toUpperCase();
+    const name = String(r.name ?? "").trim().replace(/\s+/g, " ");
+    const pr: PreviewRow = { row: r.__row, status: "new", code, name, consultantId: null, messages: [], warnings: [], changes: [] };
+    out.push(pr);
+    if (!code || !name) { pr.status = "error"; pr.messages.push("Danışman kodu ve ad soyad zorunlu"); continue; }
+    if (seenCodes.has(code)) { pr.status = "duplicate"; pr.messages.push("Bu kod dosyada tekrar ediyor"); continue; }
+    seenCodes.add(code);
+    const email = String(r.email ?? "").trim().toLowerCase() || null;
+    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { pr.status = "error"; pr.messages.push("E-posta geçersiz"); continue; }
+    if (email && seenEmails.has(email)) { pr.status = "error"; pr.messages.push("Bu e-posta dosyada başka satırda da var"); continue; }
+    if (email) seenEmails.add(email);
+    const existing = all.find((c) => c.code.toUpperCase() === code);
+    if (email && all.some((c) => c.email === email && c.id !== existing?.id)) { pr.status = "error"; pr.messages.push("Bu e-posta başka bir danışmanda kayıtlı"); continue; }
+    const league = r.league ? leagueOf(String(r.league)) : null;
+    if (!league) { pr.status = "error"; pr.messages.push(`Lig bulunamadı: "${r.league ?? ""}" (${ds.leagues.map((l) => l.name).join(" / ")})`); continue; }
+    const teamName = String(r.team ?? "").trim();
+    const team = teamName ? ds.teams.find((t) => norm(t.name) === norm(teamName)) : null;
+    if (teamName && !team) pr.warnings.push(`Yeni takım oluşturulacak: ${teamName}`);
+    const isLeader = parseYes(r.leader) === true;
+    if (isLeader && !teamName) { pr.status = "error"; pr.messages.push("Takım lideri işaretli ama takım boş"); continue; }
+    if (isLeader) {
+      const k = norm(teamName);
+      if (leaderOfTeam.has(k)) { pr.status = "error"; pr.messages.push(`${teamName} için dosyada birden fazla lider var`); continue; }
+      leaderOfTeam.set(k, code);
+    }
+    const active = r.active == null || r.active === "" ? "active" : parseActive(r.active);
+    if (!active) { pr.status = "error"; pr.messages.push("Aktiflik 'Aktif' veya 'Pasif' olmalı"); continue; }
+    const payload = { id: existing?.id, code, name, email, phone: String(r.phone ?? "").trim() || null, leagueId: league.id, teamName: teamName || null, isLeader, active };
+    if (existing) {
+      pr.consultantId = existing.id;
+      const part = ds.participations.find((p) => p.consultant_id === existing.id);
+      const curTeam = ds.teams.find((t) => t.id === part?.team_id)?.name ?? null;
+      if (existing.full_name !== name) pr.changes.push({ field: "Ad soyad", from: existing.full_name, to: name });
+      if ((existing.email ?? null) !== email && email) pr.changes.push({ field: "E-posta", from: existing.email, to: email });
+      if (payload.phone && existing.phone !== payload.phone) pr.changes.push({ field: "Telefon", from: existing.phone, to: payload.phone });
+      if (part?.league_id !== league.id) {
+        if (part?.league_id && started) { pr.warnings.push("Lig 1 Kasım itibarıyla sabit; aktarımla değiştirilmez. Düzeltme için danışman ekranını kullanın."); payload.leagueId = part.league_id; }
+        else pr.changes.push({ field: "Lig", from: ds.leagues.find((l) => l.id === part?.league_id)?.name ?? null, to: league.name });
+      }
+      if (norm(curTeam ?? "") !== norm(teamName)) pr.changes.push({ field: "Takım", from: curTeam, to: teamName || null });
+      if (part && part.active_status !== active) pr.changes.push({ field: "Aktiflik", from: part.active_status === "active" ? "Aktif" : "Pasif", to: active === "active" ? "Aktif" : "Pasif" });
+      const isCurLeader = ds.teams.some((t) => t.leader_consultant_id === existing.id);
+      if (isLeader && !isCurLeader) pr.changes.push({ field: "Takım lideri", from: "Hayır", to: "Evet" });
+      pr.status = pr.changes.length ? "update" : "unchanged";
+      if (!pr.changes.length) pr.messages.push("Değişiklik yok — atlanacak");
+    } else {
+      pr.changes.push({ field: "Yeni danışman", from: null, to: `${league.name}${teamName ? " · " + teamName : ""}${isLeader ? " · lider" : ""}` });
+    }
+    pr.payload = payload;
+  }
+  return { kind: "consultants", fileName, missingColumns: missing, rows: out, summary: summarize(out), duplicateFileOf: await duplicateFile(competitionId, "consultants", fileHash(buf)) };
+}
+
+async function applyConsultants(actor: Actor, competitionId: string, preview: ImportPreview) {
+  const s = getStore();
+  let applied = 0;
+  const teamId = async (name: string) => {
+    const teams = await s.list("teams", { competition_id: competitionId });
+    const t = teams.find((x) => norm(x.name) === norm(name));
+    return t ? t.id : (await saveTeam(actor, competitionId, { name, leader_consultant_id: null })).id;
+  };
+  const leaders: [string, string][] = [];
+  for (const r of preview.rows) {
+    if ((r.status !== "new" && r.status !== "update") || !r.payload) continue;
+    const p = r.payload as { id?: string; code: string; name: string; email: string | null; phone: string | null; leagueId: string; teamName: string | null; isLeader: boolean; active: "active" | "passive" };
+    const tid = p.teamName ? await teamId(p.teamName) : null;
+    let prize = true;
+    let reason: string | null = null;
+    if (p.id) {
+      const [part] = await s.list("participations", { competition_id: competitionId, consultant_id: p.id });
+      if (part) { prize = part.prize_eligible; reason = part.ineligible_reason; }
+    }
+    const c = await saveConsultant(actor, competitionId, {
+      id: p.id, code: p.code, full_name: p.name, email: p.email, phone: p.phone, league_id: p.leagueId, team_id: tid,
+      active_status: p.active, prize_eligible: prize, ineligible_reason: reason,
+    });
+    if (p.isLeader && tid) leaders.push([tid, c.id]);
+    applied++;
+  }
+  for (const [tid, cid] of leaders) {
+    const t = await s.get("teams", tid);
+    if (t) await saveTeam(actor, competitionId, { id: tid, name: t.name, leader_consultant_id: cid });
+  }
+  return applied;
+}
+
 export async function createPreviewBatch(actor: Actor, competitionId: string, buf: Buffer, preview: ImportPreview): Promise<ImportBatch> {
   const batch: ImportBatch = {
     id: crypto.randomUUID(), competition_id: competitionId, kind: preview.kind, file_name: preview.fileName, file_hash: fileHash(buf),
@@ -190,7 +297,9 @@ export async function applyBatch(actor: Actor, batchId: string) {
   let applied = 0;
   const ds = await loadDataset(batch.competition_id);
 
-  if (batch.kind === "totals") {
+  if (batch.kind === "consultants") {
+    applied = await applyConsultants(actor, batch.competition_id, preview);
+  } else if (batch.kind === "totals") {
     const totals: RevenueTotal[] = [];
     for (const r of preview.rows) {
       if (r.status !== "update" || !r.payload) continue;

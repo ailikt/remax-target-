@@ -138,7 +138,7 @@ node --env-file=.env.local scripts/create-admin.mjs yonetici@remaxtarget.com "G�
 
 ### 5.5 Sezona başlarken yapılacaklar
 
-1. **Danışmanlar** ekranında her danışmanı ekleyin: kod, ad, resmi lig (1 Kasım itibarıyla), takım ve fotoğraf. Ardından her biri için **hesap oluşturun**.
+1. **Excel / CSV Aktarım → Toplu danışman ekleme** ile şablonu indirin; kod, ad soyad, e-posta, telefon, resmi lig (1 Kasım itibarıyla), takım, takım lideri ve aktiflik bilgilerini doldurup yükleyin. Eksik takımlar otomatik oluşur. Sonra **Danışmanlar → Toplu hesap aç** ile herkese ortak bir başlangıç şifresiyle hesap açın; danışmanlar ilk girişte üst menüdeki **Şifre** bağlantısından kendi şifrelerini belirler.
 2. **Takımlar** ekranında takımları kurun ve liderleri seçin. Her aktif üye için belge yükleyip **aktifliği onaylayın**.
 3. Ciro iki yoldan girilebilir; ikisini birlikte kullanmak güvenlidir:
    - **İşlem bazlı:** İşlemler ekranından veya *İşlem aktarımı* ile. Önerilen yol budur.
