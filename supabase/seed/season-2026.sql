@@ -1,7 +1,7 @@
 -- GERÇEK SEZON KURULUMU — Şampiyonlar Sezonu 2026–2027 (danışman verisi içermez)
 with c as (
   insert into public.competitions (name, slug, start_date, end_date, status, rules)
-  values ('Şampiyonlar Sezonu 2026–2027', 'sampiyonlar-sezonu-2026-2027', '2026-11-01', '2027-01-31', 'active', '{
+  select 'Şampiyonlar Sezonu 2026–2027', 'sampiyonlar-sezonu-2026-2027', '2026-11-01', '2027-01-31', 'active', '{
     "officeChampion": {"minRevenue": 2500000, "prize": "iPhone 18 Pro Max"},
     "team": {"minRevenue": 5000000, "minActiveMembers": 5, "minTransactingRatio": 0.6, "includeLeader": true, "prize": "Türkiye''de her şey dahil otel konaklaması"},
     "referral": {"minRecruits": 4, "prize": "Kendisi ve bir misafiri için Türkiye içi seyahat"},
@@ -22,7 +22,8 @@ with c as (
       "Takım ödülüne lider ve aktif üyeler dahildir; aktif olmayan üyeler hariç tutulur.",
       "Referans Ödülü: yarışma döneminde en az 4 yeni danışman kazandıran her danışmana kendisi ve bir misafiri için Türkiye içi seyahat.",
       "Resmi şartlarda açıklanmayan durumlarda (ör. eşit ciro) karar yönetime aittir."
-    ]}'::jsonb)
+    ]}'::jsonb
+  where not exists (select 1 from public.competitions where slug = 'sampiyonlar-sezonu-2026-2027')
   returning id
 )
 insert into public.leagues (competition_id, code, name, min_revenue, prize, color, sort_order)
