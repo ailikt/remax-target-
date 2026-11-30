@@ -49,12 +49,12 @@ export const norm = (s: string) =>
 
 const ALIASES: Record<string, string[]> = {
   code: ["danismankodu", "kod", "danismankod", "code"],
-  name: ["adsoyad", "adsoyadi", "adisoyadi", "isimsoyisim", "danismanadi", "danismanadisoyadi", "danisman", "ad", "adi", "isim"],
+  name: ["remaxliler", "remaxli", "danismanlar", "adsoyad", "adsoyadi", "adisoyadi", "isimsoyisim", "danismanadi", "danismanadisoyadi", "danisman", "ad", "adi", "isim"],
   surname: ["soyad", "soyadi", "soyisim"],
   league: ["lig", "ligi", "ligadi", "league"],
   team: ["takim", "takimi", "takimadi", "team"],
   revenue: ["toplamsezoncirosu", "toplamciro", "ciro", "cirotl", "sezoncirosu", "toplamcirotl", "dogrulanmisciro"],
-  txCount: ["tamamlanmisislemsayisi", "islemsayisi", "tamamlanmisislem", "islemadedi", "islem"],
+  txCount: ["tamamlanmisislemsayisi", "islemsayisi", "tamamlanmisislem", "islemadedi", "islemsay", "islemsayi", "islem"],
   active: ["aktiflikdurumu", "aktiflik", "durum"],
   referrals: ["onayllireferanssayisi", "onaylireferanssayisi", "referanssayisi", "referans"],
   ref: ["islemno", "islemnumarasi", "sozlesmeno", "ref"],
@@ -136,6 +136,15 @@ export function parseInt0(v: Cell): number | null {
   const n = parseAmount(v);
   return n === null ? null : Number.isInteger(n) && n >= 0 ? n : NaN;
 }
+
+/** İşlem sayısı: paylaşımlı işlemler için ondalık olabilir (ör. 0,5 / 1,5) */
+export function parseCount(v: Cell): number | null {
+  const n = parseAmount(v);
+  return n === null ? null : n >= 0 && Math.abs(n * 100 - Math.round(n * 100)) < 1e-6 ? Math.round(n * 100) / 100 : NaN;
+}
+
+/** Sesli harfler atılarak karşılaştırma: "gladiyator" ≈ "Gladyatör", "kirmizi" ≈ "Kırmızı" */
+export const consonants = (s: string) => norm(s).replace(/[aeiou]/g, "");
 
 export function parseBool(v: Cell): boolean | null {
   if (v === null || v === "") return null;

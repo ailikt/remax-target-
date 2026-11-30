@@ -29,7 +29,7 @@ export default async function TotalsPage() {
             })}</select></div>
           <div><label className="label">Geçerlilik tarihi *</label><input name="as_of_date" type="date" required defaultValue={asOfDefault} min={comp.start_date} max={comp.end_date} className="input" /></div>
           <div><label className="label">Toplam sezon cirosu (TL) *</label><input name="verified_total" required inputMode="decimal" className="input" /></div>
-          <div><label className="label">Tamamlanmış işlem sayısı *</label><input name="completed_count" required type="number" min={0} className="input" /></div>
+          <div><label className="label">Tamamlanmış işlem sayısı *</label><input name="completed_count" required type="number" min={0} step="0.5" className="input" /></div>
           <div><label className="label">Onaylı referans sayısı</label><input name="approved_referrals" type="number" min={0} className="input" placeholder="Boş = kayıtlardan" /></div>
           <div className="sm:col-span-2 lg:col-span-3"><label className="label">Not</label><input name="note" className="input" placeholder="Ör. muhasebe mutabakatı" /></div>
           <label className="flex items-start gap-2 text-sm sm:col-span-2 lg:col-span-3">

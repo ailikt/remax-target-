@@ -265,7 +265,7 @@ export async function voidTransaction(actor: Actor, id: string, reason: string, 
 export async function addManualTotal(actor: Actor, competitionId: string, input: { consultant_id: string; verified_total: number; completed_count: number; approved_referrals: number | null; as_of_date: string; confirmed: boolean; note: string | null }) {
   if (!input.confirmed) fail("Girilen toplamın doğrulanmış yarışma cirosu olduğunu onaylamanız zorunludur.");
   if (!(input.verified_total >= 0)) fail("Geçersiz ciro");
-  if (!Number.isInteger(input.completed_count) || input.completed_count < 0) fail("İşlem sayısı tam sayı olmalı");
+  if (!(input.completed_count >= 0)) fail("İşlem sayısı geçersiz");
   const s = getStore();
   const comp = (await s.get("competitions", competitionId)) ?? fail("Yarışma bulunamadı");
   if (input.as_of_date < comp.start_date || input.as_of_date > comp.end_date) fail("Geçerlilik tarihi yarışma dönemi içinde olmalı");

@@ -124,7 +124,7 @@ export async function voidTransactionAction(_: ActionState, fd: FormData) {
 export async function manualTotalAction(_: ActionState, fd: FormData) {
   return run(async (actor, cid) => {
     await A.addManualTotal(actor, cid, {
-      consultant_id: str(fd, "consultant_id"), verified_total: num(fd, "verified_total"), completed_count: num(fd, "completed_count"),
+      consultant_id: str(fd, "consultant_id"), verified_total: num(fd, "verified_total"), completed_count: Number(str(fd, "completed_count").replace(",", ".")),
       approved_referrals: str(fd, "approved_referrals") ? num(fd, "approved_referrals") : null, as_of_date: str(fd, "as_of_date") || todayIso(),
       confirmed: bool(fd, "confirmed"), note: str(fd, "note") || null,
     });

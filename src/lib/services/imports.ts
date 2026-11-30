@@ -13,7 +13,7 @@ import { loadDataset } from "./competition";
 import { saveConsultant, saveTeam } from "./admin";
 import { todayIso } from "../config";
 import {
-  CONSULTANT_IMPORT_KEYS, parseBool as parseYes,
+  CONSULTANT_IMPORT_KEYS, parseBool as parseYes, parseCount, consonants,
   TOTALS_COLUMNS, TX_COLUMNS, norm, parseActive, parseAmount, parseBool, parseDate, parseInt0, parseSheet, parseTxStatus,
 } from "./spreadsheet";
 
@@ -83,11 +83,11 @@ export async function previewTotals(competitionId: string, buf: Buffer, fileName
     pr.name = person.full_name;
 
     const revenue = parseAmount(r.revenue);
-    const txCount = r.txCount == null || r.txCount === "" ? null : parseInt0(r.txCount);
+    const txCount = r.txCount == null || r.txCount === "" ? null : parseCount(r.txCount);
     const refs = r.referrals == null || r.referrals === "" ? null : parseInt0(r.referrals);
     const active = r.active == null || r.active === "" ? null : parseActive(r.active);
     if (revenue === null || revenue < 0) { pr.status = "error"; pr.messages.push("Toplam sezon cirosu geçersiz"); continue; }
-    if (txCount !== null && Number.isNaN(txCount)) { pr.status = "error"; pr.messages.push("İşlem sayısı tam sayı olmalı"); continue; }
+    if (txCount !== null && Number.isNaN(txCount)) { pr.status = "error"; pr.messages.push("İşlem sayısı geçersiz (ör. 2 veya 1,5)"); continue; }
     if (refs !== null && Number.isNaN(refs)) { pr.status = "error"; pr.messages.push("Referans sayısı tam sayı olmalı"); continue; }
     if (r.active != null && r.active !== "" && active === null) { pr.status = "error"; pr.messages.push("Aktiflik durumu 'Aktif' veya 'Pasif' olmalı"); continue; }
     if (revenue > 0 && txCount === 0) pr.warnings.push("Ciro var fakat işlem sayısı 0");
@@ -204,7 +204,11 @@ export async function previewConsultants(competitionId: string, buf: Buffer, fil
   const started = todayIso() >= ds.competition.start_date;
   const leagueOf = (v: string) => {
     const n = norm(v).replace(/lig$/, "");
-    return ds.leagues.find((l) => norm(l.name).replace(/lig$/, "") === n || norm(l.code) === n) ?? null;
+    const exact = ds.leagues.find((l) => norm(l.name).replace(/lig$/, "") === n || norm(l.code) === n);
+    if (exact) return exact;
+    const c = consonants(n);
+    const fuzzy = ds.leagues.filter((l) => consonants(norm(l.name).replace(/lig$/, "")) === c || consonants(l.code) === c);
+    return fuzzy.length === 1 ? fuzzy[0] : null;
   };
   // Ciro sütununda değer varsa doğrulama onayı ve geçerlilik tarihi zorunlu
   const revenueUsed = has("Toplam Sezon Cirosu") && rows.some((r) => r.revenue !== null && String(r.revenue).trim() !== "");
@@ -272,8 +276,8 @@ export async function previewConsultants(competitionId: string, buf: Buffer, fil
     const revCell = r.revenue;
     const revenue = revCell == null || String(revCell).trim() === "" ? null : parseAmount(revCell);
     if (revCell != null && String(revCell).trim() !== "" && (revenue === null || revenue < 0)) { pr.status = "error"; pr.messages.push("Ciro geçersiz"); continue; }
-    const txCount = r.txCount == null || String(r.txCount).trim() === "" ? null : parseInt0(r.txCount);
-    if (txCount !== null && Number.isNaN(txCount)) { pr.status = "error"; pr.messages.push("İşlem sayısı tam sayı olmalı"); continue; }
+    const txCount = r.txCount == null || String(r.txCount).trim() === "" ? null : parseCount(r.txCount);
+    if (txCount !== null && Number.isNaN(txCount)) { pr.status = "error"; pr.messages.push("İşlem sayısı geçersiz (ör. 2 veya 1,5)"); continue; }
     const refs = r.referrals == null || String(r.referrals).trim() === "" ? null : parseInt0(r.referrals);
     if (refs !== null && Number.isNaN(refs)) { pr.status = "error"; pr.messages.push("Referans sayısı tam sayı olmalı"); continue; }
     let totals: { revenue: number; txCount: number; refs: number | null } | null = null;

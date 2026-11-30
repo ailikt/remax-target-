@@ -102,7 +102,7 @@ create table if not exists public.revenue_totals (
   competition_id uuid not null references public.competitions(id) on delete cascade,
   consultant_id uuid not null references public.consultants(id) on delete restrict,
   verified_total numeric(14,2) not null check (verified_total >= 0),
-  completed_count int not null check (completed_count >= 0),
+  completed_count numeric(8,2) not null check (completed_count >= 0), -- paylaşımlı işlemler: 0,5 / 1,5
   approved_referrals int check (approved_referrals >= 0),
   as_of_date date not null,
   verified_confirmation boolean not null check (verified_confirmation = true), -- doğrulanmış ciro zorunlu
