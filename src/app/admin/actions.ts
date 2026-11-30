@@ -143,7 +143,7 @@ export async function previewImportAction(_: ActionState, fd: FormData) {
     if (f.size > 5 * 1024 * 1024) throw new Error("Dosya en fazla 5 MB olabilir");
     const buf = Buffer.from(await f.arrayBuffer());
     const kind = str(fd, "kind");
-    const preview = kind === "consultants" ? await previewConsultants(cid, buf, f.name) : kind === "totals"
+    const preview = kind === "consultants" ? await previewConsultants(cid, buf, f.name, { asOfDate: str(fd, "as_of_date") || todayIso(), verifiedConfirmation: bool(fd, "confirmed") }) : kind === "totals"
       ? await previewTotals(cid, buf, f.name, { asOfDate: str(fd, "as_of_date") || todayIso(), verifiedConfirmation: bool(fd, "confirmed"), activeVerified: bool(fd, "active_verified") })
       : await previewTransactions(cid, buf, f.name);
     const batch = await createPreviewBatch(actor, cid, buf, preview);

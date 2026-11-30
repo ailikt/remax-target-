@@ -36,18 +36,25 @@ export const CONSULTANT_COLUMNS = [
   { key: "team", header: "Takım", width: 22 },
   { key: "leader", header: "Takım Lideri", width: 14 },
   { key: "active", header: "Aktiflik Durumu", width: 16 },
+  { key: "revenue", header: "Toplam Sezon Cirosu", width: 20 },
+  { key: "txCount", header: "Tamamlanmış İşlem Sayısı", width: 22 },
+  { key: "referrals", header: "Onaylı Referans Sayısı", width: 20 },
 ] as const;
+
+/** Aktarımda ek olarak tanınan sütunlar (şablonda yok): ayrı "Ad" + "Soyad" sütunları */
+export const CONSULTANT_IMPORT_KEYS = [...CONSULTANT_COLUMNS, { key: "surname", header: "Soyad", width: 10 }] as const;
 
 export const norm = (s: string) =>
   s.toLocaleLowerCase("tr").replace(/ı/g, "i").replace(/ğ/g, "g").replace(/ü/g, "u").replace(/ş/g, "s").replace(/ö/g, "o").replace(/ç/g, "c").replace(/[^a-z0-9]/g, "");
 
 const ALIASES: Record<string, string[]> = {
   code: ["danismankodu", "kod", "danismankod", "code"],
-  name: ["adsoyad", "ad", "isim", "danisman"],
-  league: ["lig", "league"],
-  team: ["takim", "team"],
-  revenue: ["toplamsezoncirosu", "toplamciro", "ciro", "sezoncirosu"],
-  txCount: ["tamamlanmisislemsayisi", "islemsayisi", "tamamlanmisislem"],
+  name: ["adsoyad", "adsoyadi", "adisoyadi", "isimsoyisim", "danismanadi", "danismanadisoyadi", "danisman", "ad", "adi", "isim"],
+  surname: ["soyad", "soyadi", "soyisim"],
+  league: ["lig", "ligi", "ligadi", "league"],
+  team: ["takim", "takimi", "takimadi", "team"],
+  revenue: ["toplamsezoncirosu", "toplamciro", "ciro", "cirotl", "sezoncirosu", "toplamcirotl", "dogrulanmisciro"],
+  txCount: ["tamamlanmisislemsayisi", "islemsayisi", "tamamlanmisislem", "islemadedi", "islem"],
   active: ["aktiflikdurumu", "aktiflik", "durum"],
   referrals: ["onayllireferanssayisi", "onaylireferanssayisi", "referanssayisi", "referans"],
   ref: ["islemno", "islemnumarasi", "sozlesmeno", "ref"],

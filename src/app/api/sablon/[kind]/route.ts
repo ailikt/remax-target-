@@ -15,14 +15,18 @@ export async function GET(_: Request, { params }: { params: Promise<{ kind: stri
     const leaders = new Set(ds.teams.map((t) => t.leader_consultant_id));
     const rows = ds.participations.map((p) => {
       const c = ds.consultants.find((x) => x.id === p.consultant_id)!;
-      return [c.code, c.full_name, c.email, c.phone, ds.leagues.find((l) => l.id === p.league_id)?.name ?? "", ds.teams.find((t) => t.id === p.team_id)?.name ?? "", leaders.has(c.id) ? "Evet" : "Hayır", p.active_status === "passive" ? "Pasif" : "Aktif"];
+      const sc = st.consultants.find((x) => x.consultantId === c.id);
+      return [c.code, c.full_name, c.email, c.phone, ds.leagues.find((l) => l.id === p.league_id)?.name ?? "", ds.teams.find((t) => t.id === p.team_id)?.name ?? "", leaders.has(c.id) ? "Evet" : "Hayır", p.active_status === "passive" ? "Pasif" : "Aktif", sc?.revenue ?? 0, sc?.txCount ?? 0, sc?.referralCount ?? 0];
     }).sort((a, b) => String(a[0]).localeCompare(String(b[0])));
     buf = await buildWorkbook([{
       name: "Danışmanlar", columns: CONSULTANT_COLUMNS,
-      rows: rows.length ? rows : [["TL001", "Örnek Danışman", "ornek@remaxtarget.com", "0532 000 00 00", "Gladyatör Lig", "Örnek Takım", "Evet", "Aktif"]],
+      rows: rows.length ? rows : [["", "Örnek Danışman", "ornek@remaxtarget.com", "0532 000 00 00", "Gladyatör Lig", "Örnek Takım", "Evet", "Aktif", 1250000, 3, 0]],
       notes: [
         "TOPLU DANIŞMAN EKLEME / GÜNCELLEME — her satır bir danışman.",
-        "Danışman Kodu, Ad Soyad ve Lig zorunludur. Kod benzersiz olmalı (ör. TL001). Sistemde aynı kod varsa o danışman güncellenir.",
+        "Yalnızca Ad Soyad zorunludur (Ad ve Soyad ayrı sütunlarda da olabilir). Yeni danışmanlar için Lig de gereklidir.",
+        "Danışman Kodu boş bırakılırsa sistem otomatik verir (TL001, TL002…). Kod yoksa mevcut danışmanlar isimle eşleştirilir.",
+        "Toplam Sezon Cirosu / İşlem Sayısı / Referans: isteğe bağlı. Doldurulursa yüklemede 'doğrulanmış ciro' onayı istenir. Yalnızca tamamlanmış, tapusu devredilmiş, ofis payı tahsil edilmiş, belgeli işlemler.",
+        "Takım sütunu hiç yoksa mevcut takımlar korunur. Sadece 'Ad Soyad + Takım + Takım Lideri' sütunlarıyla ayrı bir dosya yükleyerek takımları sonradan atayabilirsiniz.",
         `Lig: ${ds.leagues.sort((a, b) => a.sort_order - b.sort_order).map((l) => l.name).join(" / ")} — danışmanın 1 Kasım itibarıyla resmi ligi.`,
         "Takım: takım adı. Sistemde yoksa otomatik oluşturulur. Boş bırakılırsa danışman takımsız olur.",
         "Takım Lideri: Evet / Hayır. Her takımda yalnızca bir lider olabilir.",

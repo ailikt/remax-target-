@@ -110,3 +110,32 @@ describe("toplu danışman ekleme", () => {
     expect(st.consultants.find((c) => c.code === "YN2")?.leagueName).toBe("Kırmızı Lig");
   });
 });
+
+describe("esnek danışman dosyası (kodsuz, ciro dahil, ayrı takım dosyası)", () => {
+  it("kod üretir, ciroyu alır, takımı sonradan isimle atar", async () => {
+    const { previewConsultants } = await import("@/lib/services/imports");
+    const f1 = Buffer.from("Ad;Soyad;Lig;Ciro\nZeynep;Yıldırım;Mavi;1.200.000\nAhmet;Kaya;Kırmızı Lig;800000\n");
+    await expect(previewConsultants(C, f1, "a.csv")).rejects.toThrow(/onaylamanız/);
+    const pv = await previewConsultants(C, f1, "a.csv", { asOfDate: "2026-11-28", verifiedConfirmation: true });
+    expect(pv.summary.new).toBe(2);
+    expect(pv.rows[0].code).toMatch(/^TL\d{3}$/);
+    const b = await createPreviewBatch(actor, C, f1, pv);
+    await applyBatch(actor, b.id);
+    let st = (await getStandings(C)).st;
+    expect(st.consultants.find((c) => c.name === "Zeynep Yıldırım")?.revenue).toBe(1_200_000);
+    // Ayrı takım dosyası: lig ve ciro sütunu yok → korunur
+    const f2 = Buffer.from("Ad Soyad;Takım;Takım Lideri\nZeynep Yıldırım;Yeni Ekip;Evet\nAhmet Kaya;Yeni Ekip;Hayır\n");
+    const pv2 = await previewConsultants(C, f2, "t.csv");
+    expect(pv2.summary.update).toBe(2);
+    const b2 = await createPreviewBatch(actor, C, f2, pv2);
+    await applyBatch(actor, b2.id);
+    const { ds } = await getStandings(C);
+    st = (await getStandings(C)).st;
+    const z = st.consultants.find((c) => c.name === "Zeynep Yıldırım")!;
+    expect(z.teamName).toBe("Yeni Ekip");
+    expect(z.isTeamLeader).toBe(true);
+    expect(z.revenue).toBe(1_200_000);
+    expect(z.leagueName).toBe("Mavi Lig");
+    expect(ds.teams.filter((t) => t.name === "Yeni Ekip").length).toBe(1);
+  });
+});

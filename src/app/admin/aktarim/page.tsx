@@ -70,15 +70,15 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
 
       <div className="card p-5">
         <SectionTitle kicker="Aktarım 0 · ilk kurulum" title="Toplu danışman ekleme" />
-        <p className="mb-3 text-sm text-white/60">Danışman listesini (kod, ad soyad, e-posta, telefon, lig, takım, takım lideri, aktiflik) tek seferde ekler veya günceller. Olmayan takımlar otomatik oluşturulur. Ciroya dokunmaz.</p>
-        <div className="flex flex-wrap items-end gap-3">
-          <a href="/api/sablon/danisman" className="btn-ghost">⬇ Danışman şablonunu indir</a>
-          <ActionForm action={previewImportAction} className="flex flex-1 flex-wrap items-end gap-2">
-            <input type="hidden" name="kind" value="consultants" />
-            <input name="file" type="file" required accept=".xlsx,.csv" className="input min-w-[200px] flex-1" />
-            <button className="btn-gold">Ön izleme oluştur</button>
-          </ActionForm>
-        </div>
+        <p className="mb-3 text-sm text-white/60">Tek dosyayla danışmanları ve isterseniz cirolarını birlikte yükler: ad soyad, lig, takım, takım lideri, aktiflik, e-posta, telefon, <b>toplam ciro, işlem sayısı, referans</b>. Kod yoksa sistem verir; olmayan takımlar otomatik oluşturulur. Takımları sonradan yalnızca “Ad Soyad + Takım” sütunlu ayrı bir dosyayla da atayabilirsiniz.</p>
+        <a href="/api/sablon/danisman" className="btn-ghost mb-3">⬇ Danışman şablonunu indir</a>
+        <ActionForm action={previewImportAction} className="grid gap-3 md:grid-cols-2">
+          <input type="hidden" name="kind" value="consultants" />
+          <div><label className="label">Dosya (.xlsx / .csv)</label><input name="file" type="file" required accept=".xlsx,.csv" className="input" /></div>
+          <div><label className="label">Ciro geçerlilik tarihi (dosyada ciro varsa)</label><input name="as_of_date" type="date" defaultValue={asOf} min={comp.start_date} max={comp.end_date} className="input" /></div>
+          <label className="flex items-start gap-2 text-sm md:col-span-2"><input type="checkbox" name="confirmed" className="mt-0.5 h-4 w-4 accent-[#d4af37]" />Dosyada ciro varsa: bu ciroların <b>doğrulanmış yarışma cirosu</b> olduğunu onaylıyorum (yalnızca tamamlanmış, tapusu devredilmiş, ofis payı tahsil edilmiş, belgeli işlemler).</label>
+          <div><button className="btn-gold">Ön izleme oluştur</button></div>
+        </ActionForm>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-2">

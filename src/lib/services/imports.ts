@@ -13,7 +13,7 @@ import { loadDataset } from "./competition";
 import { saveConsultant, saveTeam } from "./admin";
 import { todayIso } from "../config";
 import {
-  CONSULTANT_COLUMNS, parseBool as parseYes,
+  CONSULTANT_IMPORT_KEYS, parseBool as parseYes,
   TOTALS_COLUMNS, TX_COLUMNS, norm, parseActive, parseAmount, parseBool, parseDate, parseInt0, parseSheet, parseTxStatus,
 } from "./spreadsheet";
 
@@ -173,77 +173,154 @@ export async function previewTransactions(competitionId: string, buf: Buffer, fi
 }
 
 // ---------------------------------------------------------------- TOPLU DANIŞMAN
-export async function previewConsultants(competitionId: string, buf: Buffer, fileName: string): Promise<ImportPreview> {
+/** Geçerlilik tarihi itibarıyla sistemdeki etkin ciro / işlem / referans (çift sayım olmadan) */
+function effectiveAsOf(ds: Awaited<ReturnType<typeof loadDataset>>, consultantId: string, asOf: string) {
+  const period = { start: ds.competition.start_date, end: ds.competition.end_date };
+  const cur = latestTotal(ds.totals, consultantId);
+  const txUpTo = ds.transactions.filter((t) => t.consultant_id === consultantId && transactionEligibility(t, period).eligible && t.transaction_date <= asOf);
+  const newer = txUpTo.filter((t) => !cur || t.transaction_date > cur.as_of_date);
+  const refsUpTo = ds.referrals.filter((x) => x.referrer_consultant_id === consultantId && x.status === "approved" && x.recruit_join_date >= period.start && x.recruit_join_date <= asOf);
+  return {
+    cur,
+    txSum: txUpTo.reduce((s, t) => s + t.amount, 0),
+    revenue: (cur?.verified_total ?? 0) + newer.reduce((s, t) => s + t.amount, 0),
+    count: (cur?.completed_count ?? 0) + newer.length,
+    refs: cur?.approved_referrals != null ? cur.approved_referrals + refsUpTo.filter((x) => x.recruit_join_date > cur.as_of_date).length : refsUpTo.length,
+  };
+}
+
+// ---------------------------------------------------------------- TOPLU DANIŞMAN (+ isteğe bağlı ciro)
+export interface ConsultantImportOptions { asOfDate: string; verifiedConfirmation: boolean }
+
+export async function previewConsultants(competitionId: string, buf: Buffer, fileName: string, opts?: ConsultantImportOptions): Promise<ImportPreview> {
   const ds = await loadDataset(competitionId);
   const all = await getStore().list("consultants");
-  const { rows, missing } = await parseSheet(buf, fileName, CONSULTANT_COLUMNS);
-  const req = ["Danışman Kodu", "Ad Soyad", "Lig"];
-  const miss = missing.filter((m) => req.includes(m));
-  if (miss.length) throw new Error(`Zorunlu sütunlar eksik: ${miss.join(", ")}`);
+  const parsed = await parseSheet(buf, fileName, CONSULTANT_IMPORT_KEYS);
+  const rows = parsed.rows;
+  const missing = parsed.missing.filter((m) => m !== "Soyad");
+  if (missing.includes("Ad Soyad")) throw new Error("Zorunlu sütun eksik: Ad Soyad (veya Ad + Soyad)");
+  const has = (h: string) => !missing.includes(h);
+  const hasTeam = has("Takım");
   const started = todayIso() >= ds.competition.start_date;
   const leagueOf = (v: string) => {
     const n = norm(v).replace(/lig$/, "");
     return ds.leagues.find((l) => norm(l.name).replace(/lig$/, "") === n || norm(l.code) === n) ?? null;
   };
-  const seenCodes = new Set<string>();
+  // Ciro sütununda değer varsa doğrulama onayı ve geçerlilik tarihi zorunlu
+  const revenueUsed = has("Toplam Sezon Cirosu") && rows.some((r) => r.revenue !== null && String(r.revenue).trim() !== "");
+  if (revenueUsed) {
+    if (!opts?.verifiedConfirmation) throw new Error("Dosyada ciro var: ciroların doğrulanmış yarışma cirosu olduğunu onaylamanız zorunludur.");
+    if (opts.asOfDate < ds.competition.start_date || opts.asOfDate > ds.competition.end_date) throw new Error("Ciro geçerlilik tarihi yarışma dönemi içinde olmalı.");
+  }
+  const asOf = opts?.asOfDate ?? todayIso();
+  // Otomatik kod üretimi: TL + sıradaki numara
+  const usedCodes = new Set(all.map((c) => c.code.toUpperCase()));
+  let seq = 1;
+  const nextCode = () => { while (usedCodes.has(`TL${String(seq).padStart(3, "0")}`)) seq++; const c = `TL${String(seq).padStart(3, "0")}`; usedCodes.add(c); return c; };
+
+  const seenKeys = new Set<string>();
   const seenEmails = new Set<string>();
   const leaderOfTeam = new Map<string, string>();
   const out: PreviewRow[] = [];
   for (const r of rows) {
-    const code = String(r.code ?? "").trim().toUpperCase();
-    const name = String(r.name ?? "").trim().replace(/\s+/g, " ");
+    let code = String(r.code ?? "").trim().toUpperCase();
+    const name = [String(r.name ?? "").trim(), String(r.surname ?? "").trim()].filter(Boolean).join(" ").replace(/\s+/g, " ");
     const pr: PreviewRow = { row: r.__row, status: "new", code, name, consultantId: null, messages: [], warnings: [], changes: [] };
     out.push(pr);
-    if (!code || !name) { pr.status = "error"; pr.messages.push("Danışman kodu ve ad soyad zorunlu"); continue; }
-    if (seenCodes.has(code)) { pr.status = "duplicate"; pr.messages.push("Bu kod dosyada tekrar ediyor"); continue; }
-    seenCodes.add(code);
+    if (!name) { pr.status = "error"; pr.messages.push("Ad soyad boş"); continue; }
+    const key = code || norm(name);
+    if (seenKeys.has(key)) { pr.status = "duplicate"; pr.messages.push(code ? "Bu kod dosyada tekrar ediyor" : "Bu isim dosyada tekrar ediyor"); continue; }
+    seenKeys.add(key);
+    // Eşleştirme: önce kod, kod yoksa isim
+    let existing = code ? all.find((c) => c.code.toUpperCase() === code) : undefined;
+    if (!code) {
+      const byName = all.filter((c) => norm(c.full_name) === norm(name));
+      if (byName.length > 1) { pr.status = "error"; pr.messages.push("Sistemde aynı isimde birden fazla danışman var; Danışman Kodu sütunu ekleyin"); continue; }
+      existing = byName[0];
+      code = existing?.code ?? nextCode();
+      pr.code = code;
+      if (!existing) pr.warnings.push(`Danışman kodu otomatik verildi: ${code}`);
+    }
     const email = String(r.email ?? "").trim().toLowerCase() || null;
     if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { pr.status = "error"; pr.messages.push("E-posta geçersiz"); continue; }
     if (email && seenEmails.has(email)) { pr.status = "error"; pr.messages.push("Bu e-posta dosyada başka satırda da var"); continue; }
     if (email) seenEmails.add(email);
-    const existing = all.find((c) => c.code.toUpperCase() === code);
     if (email && all.some((c) => c.email === email && c.id !== existing?.id)) { pr.status = "error"; pr.messages.push("Bu e-posta başka bir danışmanda kayıtlı"); continue; }
-    const league = r.league ? leagueOf(String(r.league)) : null;
-    if (!league) { pr.status = "error"; pr.messages.push(`Lig bulunamadı: "${r.league ?? ""}" (${ds.leagues.map((l) => l.name).join(" / ")})`); continue; }
-    const teamName = String(r.team ?? "").trim();
-    const team = teamName ? ds.teams.find((t) => norm(t.name) === norm(teamName)) : null;
-    if (teamName && !team) pr.warnings.push(`Yeni takım oluşturulacak: ${teamName}`);
+    const part = existing ? ds.participations.find((p) => p.consultant_id === existing!.id) : undefined;
+
+    let league = r.league != null && String(r.league).trim() !== "" ? leagueOf(String(r.league)) : null;
+    if (r.league != null && String(r.league).trim() !== "" && !league) { pr.status = "error"; pr.messages.push(`Lig bulunamadı: "${r.league}" (${ds.leagues.map((l) => l.name).join(" / ")})`); continue; }
+    if (!league && part?.league_id) league = ds.leagues.find((l) => l.id === part.league_id) ?? null;
+    if (!league) { pr.status = "error"; pr.messages.push(`Lig zorunlu (${ds.leagues.map((l) => l.name).join(" / ")})`); continue; }
+
+    const teamCell = String(r.team ?? "").trim();
+    const curTeam = ds.teams.find((t) => t.id === part?.team_id)?.name ?? null;
+    // Takım sütunu yoksa mevcut takım korunur
+    const teamName: string | null = hasTeam ? teamCell || null : curTeam;
+    if (hasTeam && teamCell && !ds.teams.some((t) => norm(t.name) === norm(teamCell))) pr.warnings.push(`Yeni takım oluşturulacak: ${teamCell}`);
     const isLeader = parseYes(r.leader) === true;
     if (isLeader && !teamName) { pr.status = "error"; pr.messages.push("Takım lideri işaretli ama takım boş"); continue; }
     if (isLeader) {
-      const k = norm(teamName);
+      const k = norm(teamName!);
       if (leaderOfTeam.has(k)) { pr.status = "error"; pr.messages.push(`${teamName} için dosyada birden fazla lider var`); continue; }
       leaderOfTeam.set(k, code);
     }
-    const active = r.active == null || r.active === "" ? "active" : parseActive(r.active);
+    const active = r.active == null || String(r.active).trim() === "" ? part?.active_status ?? "active" : parseActive(r.active);
     if (!active) { pr.status = "error"; pr.messages.push("Aktiflik 'Aktif' veya 'Pasif' olmalı"); continue; }
-    const payload = { id: existing?.id, code, name, email, phone: String(r.phone ?? "").trim() || null, leagueId: league.id, teamName: teamName || null, isLeader, active };
+
+    // Ciro (isteğe bağlı)
+    const revCell = r.revenue;
+    const revenue = revCell == null || String(revCell).trim() === "" ? null : parseAmount(revCell);
+    if (revCell != null && String(revCell).trim() !== "" && (revenue === null || revenue < 0)) { pr.status = "error"; pr.messages.push("Ciro geçersiz"); continue; }
+    const txCount = r.txCount == null || String(r.txCount).trim() === "" ? null : parseInt0(r.txCount);
+    if (txCount !== null && Number.isNaN(txCount)) { pr.status = "error"; pr.messages.push("İşlem sayısı tam sayı olmalı"); continue; }
+    const refs = r.referrals == null || String(r.referrals).trim() === "" ? null : parseInt0(r.referrals);
+    if (refs !== null && Number.isNaN(refs)) { pr.status = "error"; pr.messages.push("Referans sayısı tam sayı olmalı"); continue; }
+    let totals: { revenue: number; txCount: number; refs: number | null } | null = null;
+    const eff = existing ? effectiveAsOf(ds, existing.id, asOf) : null;
+    if (eff?.cur && asOf < eff.cur.as_of_date && (revenue !== null || txCount !== null || refs !== null)) { pr.status = "error"; pr.messages.push(`Daha yeni tarihli (${eff.cur.as_of_date}) bir toplam ciro kaydı mevcut`); continue; }
+    if (revenue !== null || txCount !== null || refs !== null) {
+      const prevRev = eff?.revenue ?? 0, prevCnt = eff?.count ?? 0, prevRefs = eff?.refs ?? 0;
+      const newRev = revenue ?? prevRev, newCnt = txCount ?? prevCnt;
+      const changed = Math.abs(newRev - prevRev) >= 0.005 || newCnt !== prevCnt || (refs !== null && refs !== prevRefs);
+      if (changed) {
+        if (!revenueUsed && !opts?.verifiedConfirmation) { pr.status = "error"; pr.messages.push("Ciro/işlem bilgisi için doğrulama onayı gerekli"); continue; }
+        totals = { revenue: newRev, txCount: newCnt, refs };
+        if (Math.abs(newRev - prevRev) >= 0.005) pr.changes.push({ field: "Toplam sezon cirosu", from: existing ? prevRev : null, to: newRev });
+        if (newCnt !== prevCnt) pr.changes.push({ field: "Tamamlanmış işlem", from: existing ? prevCnt : null, to: newCnt });
+        if (refs !== null && refs !== prevRefs) pr.changes.push({ field: "Onaylı referans", from: existing ? prevRefs : null, to: refs });
+        if (revenue && revenue > 0 && newCnt === 0) pr.warnings.push("Ciro var fakat işlem sayısı 0");
+        if (eff && !eff.cur && eff.txSum > 0) pr.warnings.push(`Bu toplam, ${asOf} tarihine kadarki kayıtlı işlem cirosunun yerine geçer (çift sayım yapılmaz).`);
+      }
+    }
+
+    const payload = { id: existing?.id, code, name, email: email ?? existing?.email ?? null, phone: String(r.phone ?? "").trim() || existing?.phone || null, leagueId: league.id, teamName, isLeader, active, totals };
     if (existing) {
       pr.consultantId = existing.id;
-      const part = ds.participations.find((p) => p.consultant_id === existing.id);
-      const curTeam = ds.teams.find((t) => t.id === part?.team_id)?.name ?? null;
       if (existing.full_name !== name) pr.changes.push({ field: "Ad soyad", from: existing.full_name, to: name });
-      if ((existing.email ?? null) !== email && email) pr.changes.push({ field: "E-posta", from: existing.email, to: email });
+      if (email && existing.email !== email) pr.changes.push({ field: "E-posta", from: existing.email, to: email });
       if (payload.phone && existing.phone !== payload.phone) pr.changes.push({ field: "Telefon", from: existing.phone, to: payload.phone });
       if (part?.league_id !== league.id) {
         if (part?.league_id && started) { pr.warnings.push("Lig 1 Kasım itibarıyla sabit; aktarımla değiştirilmez. Düzeltme için danışman ekranını kullanın."); payload.leagueId = part.league_id; }
         else pr.changes.push({ field: "Lig", from: ds.leagues.find((l) => l.id === part?.league_id)?.name ?? null, to: league.name });
       }
-      if (norm(curTeam ?? "") !== norm(teamName)) pr.changes.push({ field: "Takım", from: curTeam, to: teamName || null });
+      if (norm(curTeam ?? "") !== norm(teamName ?? "")) pr.changes.push({ field: "Takım", from: curTeam, to: teamName });
       if (part && part.active_status !== active) pr.changes.push({ field: "Aktiflik", from: part.active_status === "active" ? "Aktif" : "Pasif", to: active === "active" ? "Aktif" : "Pasif" });
-      const isCurLeader = ds.teams.some((t) => t.leader_consultant_id === existing.id);
-      if (isLeader && !isCurLeader) pr.changes.push({ field: "Takım lideri", from: "Hayır", to: "Evet" });
+      if (isLeader && !ds.teams.some((t) => t.leader_consultant_id === existing!.id)) pr.changes.push({ field: "Takım lideri", from: "Hayır", to: "Evet" });
       pr.status = pr.changes.length ? "update" : "unchanged";
       if (!pr.changes.length) pr.messages.push("Değişiklik yok — atlanacak");
     } else {
-      pr.changes.push({ field: "Yeni danışman", from: null, to: `${league.name}${teamName ? " · " + teamName : ""}${isLeader ? " · lider" : ""}` });
+      pr.changes.unshift({ field: "Yeni danışman", from: null, to: `${league.name}${teamName ? " · " + teamName : ""}${isLeader ? " · lider" : ""}` });
     }
     pr.payload = payload;
   }
-  return { kind: "consultants", fileName, missingColumns: missing, rows: out, summary: summarize(out), duplicateFileOf: await duplicateFile(competitionId, "consultants", fileHash(buf)) };
+  return {
+    kind: "consultants", fileName, missingColumns: missing, asOfDate: revenueUsed ? asOf : undefined, rows: out,
+    summary: summarize(out), duplicateFileOf: await duplicateFile(competitionId, "consultants", fileHash(buf)),
+  };
 }
 
-async function applyConsultants(actor: Actor, competitionId: string, preview: ImportPreview) {
+async function applyConsultants(actor: Actor, competitionId: string, preview: ImportPreview, batchId: string) {
   const s = getStore();
   let applied = 0;
   const teamId = async (name: string) => {
@@ -252,9 +329,10 @@ async function applyConsultants(actor: Actor, competitionId: string, preview: Im
     return t ? t.id : (await saveTeam(actor, competitionId, { name, leader_consultant_id: null })).id;
   };
   const leaders: [string, string][] = [];
+  const asOf = preview.asOfDate ?? todayIso();
   for (const r of preview.rows) {
     if ((r.status !== "new" && r.status !== "update") || !r.payload) continue;
-    const p = r.payload as { id?: string; code: string; name: string; email: string | null; phone: string | null; leagueId: string; teamName: string | null; isLeader: boolean; active: "active" | "passive" };
+    const p = r.payload as { id?: string; code: string; name: string; email: string | null; phone: string | null; leagueId: string; teamName: string | null; isLeader: boolean; active: "active" | "passive"; totals: { revenue: number; txCount: number; refs: number | null } | null };
     const tid = p.teamName ? await teamId(p.teamName) : null;
     let prize = true;
     let reason: string | null = null;
@@ -266,6 +344,14 @@ async function applyConsultants(actor: Actor, competitionId: string, preview: Im
       id: p.id, code: p.code, full_name: p.name, email: p.email, phone: p.phone, league_id: p.leagueId, team_id: tid,
       active_status: p.active, prize_eligible: prize, ineligible_reason: reason,
     });
+    if (p.totals) {
+      for (const old of await s.list("revenue_totals", { competition_id: competitionId, consultant_id: c.id })) if (!old.superseded) await s.update("revenue_totals", old.id, { superseded: true });
+      await s.insert("revenue_totals", [{
+        id: crypto.randomUUID(), competition_id: competitionId, consultant_id: c.id, verified_total: p.totals.revenue, completed_count: p.totals.txCount,
+        approved_referrals: p.totals.refs, as_of_date: asOf, verified_confirmation: true, source: "import", import_batch_id: batchId,
+        note: `Toplu aktarım: ${preview.fileName}`, created_by: actor.id, created_at: new Date().toISOString(), superseded: false,
+      }]);
+    }
     if (p.isLeader && tid) leaders.push([tid, c.id]);
     applied++;
   }
@@ -298,7 +384,7 @@ export async function applyBatch(actor: Actor, batchId: string) {
   const ds = await loadDataset(batch.competition_id);
 
   if (batch.kind === "consultants") {
-    applied = await applyConsultants(actor, batch.competition_id, preview);
+    applied = await applyConsultants(actor, batch.competition_id, preview, batch.id);
   } else if (batch.kind === "totals") {
     const totals: RevenueTotal[] = [];
     for (const r of preview.rows) {
