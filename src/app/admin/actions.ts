@@ -66,6 +66,13 @@ export async function verifyActivityAction(_: ActionState, fd: FormData) {
     return str(fd, "verified") === "yes" ? "Aktiflik belgeyle doğrulandı." : "Aktiflik onayı kaldırıldı.";
   });
 }
+export async function verifyActivityBulkAction(_: ActionState, fd: FormData) {
+  return run(async (actor, cid) => {
+    const doc = fd.get("document");
+    const r = await A.verifyActivityBulk(actor, cid, fd.getAll("pid").map(String), doc instanceof File ? doc : null);
+    return `${r.done} danışmanın aktifliği belgeyle onaylandı.${r.skipped ? ` ${r.skipped} pasif danışman atlandı.` : ""}`;
+  });
+}
 export async function accountAction(_: ActionState, fd: FormData) {
   return run(async (actor) => {
     await A.createAccount(actor, str(fd, "consultant_id"), str(fd, "email"), str(fd, "password"));

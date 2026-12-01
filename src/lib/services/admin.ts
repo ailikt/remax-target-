@@ -119,6 +119,28 @@ export async function verifyActivity(actor: Actor, participationId: string, veri
  * Danışman hesabı: e-posta VEYA kullanıcı adı (ör. "alifaruk") ile.
  * mustChange: ilk girişte danışman kendi şifresini belirlemek zorunda.
  */
+/** Toplu aktiflik onayı: tek belge yüklenir, seçilen aktif danışmanların hepsi bu belgeyle onaylanır */
+export async function verifyActivityBulk(actor: Actor, competitionId: string, participationIds: string[], document: File | null) {
+  const s = getStore();
+  if (!participationIds.length) fail("En az bir danışman seçin");
+  if (!document || document.size === 0) fail("Aktiflik doğrulaması için belge yüklenmelidir");
+  if (document.size > 8 * 1024 * 1024) fail("Belge en fazla 8 MB olabilir");
+  const ext = (document.name.split(".").pop() || "pdf").toLowerCase().replace(/[^a-z0-9]/g, "") || "pdf";
+  const docUrl = await s.saveFile("documents", `aktiflik-toplu-${Date.now()}.${ext}`, Buffer.from(await document.arrayBuffer()), document.type || "application/octet-stream");
+  const t = now();
+  let done = 0;
+  const skipped: string[] = [];
+  for (const id of new Set(participationIds)) {
+    const p = await s.get("participations", id);
+    if (!p || p.competition_id !== competitionId) continue;
+    if (p.active_status !== "active") { skipped.push(id); continue; }
+    await s.update("participations", id, { active_verified: true, active_document_url: docUrl, active_verified_by: actor.id, active_verified_at: t });
+    done++;
+  }
+  await audit(actor, "activity.verify_bulk", "participation", null, null, { count: done, document: docUrl, ids: participationIds }, competitionId);
+  return { done, skipped: skipped.length };
+}
+
 export async function createAccount(actor: Actor, consultantId: string, identifier: string, password: string, mustChange = false) {
   const s = getStore();
   const email = loginEmail(identifier);

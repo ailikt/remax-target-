@@ -26,7 +26,7 @@ export default async function AdminHome() {
   ];
   const todos: [number, string, string][] = [
     [ties.length, "eşitlik için yönetim kararı gerekli", "/admin/kararlar"],
-    [unverifiedActive, "danışmanın aktiflik belgesi/onayı bekliyor", "/admin/danismanlar?filtre=onaysiz"],
+    [unverifiedActive, "danışmanın aktiflik belgesi/onayı bekliyor", "/admin/danismanlar#aktiflik"],
     [txPending, "tamamlanmış işlem doğrulama eksiği nedeniyle ciroya dahil değil", "/admin/islemler?uygunluk=hayir"],
     [refPending, "referans kaydı onay bekliyor", "/admin/referanslar"],
   ];

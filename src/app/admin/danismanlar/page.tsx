@@ -4,7 +4,7 @@ import { todayIso } from "@/lib/config";
 import { tl } from "@/lib/format";
 import { currentCompetition, getStandings } from "@/lib/services/competition";
 import { ActionForm } from "@/components/ActionForm";
-import { bulkAccountsAction } from "../actions";
+import { bulkAccountsAction, verifyActivityBulkAction } from "../actions";
 import { ConsultantForm } from "./ConsultantForm";
 
 export default async function ConsultantsPage({ searchParams }: { searchParams: Promise<{ q?: string; lig?: string; takim?: string; filtre?: string }> }) {
@@ -20,6 +20,11 @@ export default async function ConsultantsPage({ searchParams }: { searchParams: 
       (!sp.filtre || (sp.filtre === "onaysiz" && p.active_status === "active" && !p.active_verified) || (sp.filtre === "pasif" && p.active_status === "passive") || (sp.filtre === "uygunsuz" && !p.prize_eligible)))
     .sort((a, b) => a.c.code.localeCompare(b.c.code));
   const leagues = [...ds.leagues].sort((a, b) => a.sort_order - b.sort_order);
+  const pending = ds.participations
+    .filter((p) => p.active_status === "active" && !p.active_verified)
+    .map((p) => ({ p, c: ds.consultants.find((c) => c.id === p.consultant_id)! }))
+    .filter(({ c }) => c)
+    .sort((a, b) => a.c.full_name.localeCompare(b.c.full_name, "tr"));
 
   return (
     <>
@@ -39,6 +44,30 @@ export default async function ConsultantsPage({ searchParams }: { searchParams: 
           </ActionForm>
           <a href="/api/rapor/kullanicilar" className="btn-ghost btn-sm mt-3">⬇ Kullanıcı adları listesini indir (Excel)</a>
         </div>
+      </div>
+      <div className={`card p-5 ${pending.length ? "border-gold-500/40" : ""}`} id="aktiflik">
+        <SectionTitle kicker={pending.length ? `${pending.length} danışman onay bekliyor` : "Aktiflik"} title="Toplu aktiflik onayı" />
+        <ActionForm action={verifyActivityBulkAction} className="space-y-3" confirm="İşaretli danışmanların aktifliği bu belgeyle onaylansın mı?">
+          {pending.length === 0 ? (
+            <p className="rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-300">✓ Tüm aktif danışmanların aktifliği belgeyle onaylı. Belge eksiği yok.</p>
+          ) : (
+            <>
+              <p className="text-sm text-white/60">Takım şartlarında (en az {comp.rules.team.minActiveMembers} aktif üye, %{Math.round(comp.rules.team.minTransactingRatio * 100)} işlem) yalnızca <b>belge ve yönetim onayıyla doğrulanmış</b> aktif danışmanlar sayılır. Tek bir belge (ör. ofisin aktif danışman listesi, PDF veya fotoğraf) yükleyin; işaretli herkes bu belgeyle onaylanır. Onaylanmasını istemediklerinizin işaretini kaldırın.</p>
+              <div className="grid max-h-72 gap-1 overflow-y-auto rounded-lg border border-white/10 p-3 sm:grid-cols-2 lg:grid-cols-3">
+                {pending.map(({ p, c }) => (
+                  <label key={p.id} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm hover:bg-white/5">
+                    <input type="checkbox" name="pid" value={p.id} defaultChecked className="h-5 w-5 shrink-0 accent-[#d4af37]" />
+                    <span>{c.full_name} <span className="text-white/40">· {ds.teams.find((t) => t.id === p.team_id)?.name ?? "takımsız"}</span></span>
+                  </label>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-end gap-2">
+                <div className="min-w-[240px] flex-1"><label className="label">Aktiflik belgesi (PDF / fotoğraf) *</label><input name="document" type="file" required accept=".pdf,image/*" className="input" /></div>
+                <button className="btn-gold">✓ İşaretlileri belgeyle onayla</button>
+              </div>
+            </>
+          )}
+        </ActionForm>
       </div>
       <div className="card p-5">
         <SectionTitle kicker="Yeni kayıt" title="Danışman ekle (tek tek)" />
