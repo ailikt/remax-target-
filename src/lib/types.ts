@@ -199,6 +199,7 @@ export interface Profile {
   consultant_id: string | null;
   display_name: string;
   password_hash?: string | null; // yalnızca demo modunda
+  must_change?: boolean; // yalnızca demo modunda (Supabase'de user_metadata)
 }
 
 export interface Dataset {

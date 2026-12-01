@@ -4,7 +4,7 @@ import { ActionForm } from "@/components/ActionForm";
 import { Avatar, SectionTitle } from "@/components/ui";
 import { todayIso } from "@/lib/config";
 import { getStore } from "@/lib/data";
-import { dateTimeTr, tl } from "@/lib/format";
+import { dateTimeTr, displayLogin, slugUsername, tl } from "@/lib/format";
 import { currentCompetition, getStandings } from "@/lib/services/competition";
 import { accountAction, photoAction, removeParticipationAction, verifyActivityAction } from "../../actions";
 import { ConsultantForm } from "../ConsultantForm";
@@ -77,11 +77,11 @@ export default async function ConsultantDetail({ params }: { params: Promise<{ i
 
         <div className="card p-5">
           <SectionTitle kicker="Hesap" title="Danışman girişi" />
-          <p className="mb-2 text-sm text-white/60">{profile ? `Mevcut hesap: ${profile.email}` : "Henüz hesap yok."}</p>
+          <p className="mb-2 text-sm text-white/60">{profile ? <>Mevcut giriş: <b className="text-white">{displayLogin(profile.email)}</b></> : "Henüz hesap yok."}</p>
           <ActionForm action={accountAction} className="grid gap-2 sm:grid-cols-2" resetOnSuccess>
             <input type="hidden" name="consultant_id" value={c.id} />
-            <input name="email" type="email" required defaultValue={profile?.email ?? c.email ?? ""} className="input" placeholder="E-posta" />
-            <input name="password" type="password" required minLength={8} className="input" placeholder="Yeni şifre (min. 8)" />
+            <input name="email" type="text" required defaultValue={profile ? displayLogin(profile.email) : c.email ?? slugUsername(c.full_name)} className="input" placeholder="Kullanıcı adı veya e-posta" />
+            <input name="password" type="text" required minLength={6} className="input" placeholder="Yeni şifre (min. 6)" />
             <button className="btn-gold sm:col-span-2">{profile ? "Hesabı güncelle / şifre sıfırla" : "Hesap oluştur"}</button>
           </ActionForm>
         </div>

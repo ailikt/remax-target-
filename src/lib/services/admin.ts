@@ -3,6 +3,7 @@ import { getStore } from "../data";
 import { dataMode, todayIso } from "../config";
 import { computeStandings } from "../engine/engine";
 import type { SupabaseStore } from "../data/supabase-store";
+import { USERNAME_DOMAIN, displayLogin, loginEmail, slugUsername } from "../format";
 import type { Competition, CompetitionRules, Consultant, League, Participation, Referral, Team, Transaction } from "../types";
 import { audit, type Actor } from "./audit";
 import { loadDataset } from "./competition";
@@ -114,53 +115,68 @@ export async function verifyActivity(actor: Actor, participationId: string, veri
   await audit(actor, verified ? "activity.verify" : "activity.unverify", "participation", participationId, p, after, p.competition_id);
 }
 
-export async function createAccount(actor: Actor, consultantId: string, email: string, password: string) {
+/**
+ * Danışman hesabı: e-posta VEYA kullanıcı adı (ör. "alifaruk") ile.
+ * mustChange: ilk girişte danışman kendi şifresini belirlemek zorunda.
+ */
+export async function createAccount(actor: Actor, consultantId: string, identifier: string, password: string, mustChange = false) {
   const s = getStore();
-  email = email.trim().toLowerCase();
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) fail("Geçerli bir e-posta girin");
-  if (password.length < 8) fail("Şifre en az 8 karakter olmalı");
+  const email = loginEmail(identifier);
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.startsWith("@")) fail("Geçerli bir e-posta veya kullanıcı adı girin");
+  if (password.length < 6) fail("Şifre en az 6 karakter olmalı");
   const c = (await s.get("consultants", consultantId)) ?? fail("Danışman bulunamadı");
   const existing = await s.list("profiles", { consultant_id: consultantId });
-  if ((await s.list("profiles", { email })).some((p) => p.consultant_id !== consultantId)) fail("Bu e-posta başka bir hesapta kullanılıyor");
+  if ((await s.list("profiles", { email })).some((p) => p.consultant_id !== consultantId)) fail(`Bu ${email.endsWith(USERNAME_DOMAIN) ? "kullanıcı adı" : "e-posta"} başka bir hesapta kullanılıyor`);
   if (dataMode() === "supabase") {
     const adm = (s as SupabaseStore).admin();
     if (existing[0]) {
-      const { error } = await adm.updateUserById(existing[0].id, { email, password });
+      const { error } = await adm.updateUserById(existing[0].id, { email, password, email_confirm: true, user_metadata: { must_change: mustChange } });
       if (error) fail(error.message);
       await s.update("profiles", existing[0].id, { email });
     } else {
-      const { data, error } = await adm.createUser({ email, password, email_confirm: true });
+      const { data, error } = await adm.createUser({ email, password, email_confirm: true, user_metadata: { must_change: mustChange } });
       if (error || !data.user) fail(error?.message ?? "Hesap oluşturulamadı");
       await s.insert("profiles", [{ id: data.user.id, email, role: "consultant", consultant_id: consultantId, display_name: c.full_name }]);
     }
   } else {
     const hash = await bcrypt.hash(password, 10);
-    if (existing[0]) await s.update("profiles", existing[0].id, { email, password_hash: hash });
-    else await s.insert("profiles", [{ id: uid(), email, role: "consultant", consultant_id: consultantId, display_name: c.full_name, password_hash: hash }]);
+    if (existing[0]) await s.update("profiles", existing[0].id, { email, password_hash: hash, must_change: mustChange });
+    else await s.insert("profiles", [{ id: uid(), email, role: "consultant", consultant_id: consultantId, display_name: c.full_name, password_hash: hash, must_change: mustChange }]);
   }
-  await s.update("consultants", consultantId, { email });
-  await audit(actor, "account.upsert", "profile", consultantId, null, { email }, null);
+  if (!email.endsWith(USERNAME_DOMAIN)) await s.update("consultants", consultantId, { email });
+  await audit(actor, "account.upsert", "profile", consultantId, null, { login: displayLogin(email) }, null);
+  return displayLogin(email);
 }
 
-/** Tüm katılımcılara (e-postası olup hesabı olmayan) ortak başlangıç şifresiyle hesap açar */
-export async function createAccountsBulk(actor: Actor, competitionId: string, password: string) {
-  if (password.length < 8) fail("Başlangıç şifresi en az 8 karakter olmalı");
+/** Hesabı olmayan tüm katılımcılara ortak başlangıç şifresiyle hesap açar: e-postası varsa e-posta, yoksa kullanıcı adı (ad+soyad) */
+export async function createAccountsBulk(actor: Actor, competitionId: string, password: string, useUsernames = true) {
+  if (password.length < 6) fail("Başlangıç şifresi en az 6 karakter olmalı");
   const s = getStore();
   const parts = await s.list("participations", { competition_id: competitionId });
   const profiles = await s.list("profiles");
+  const taken = new Set(profiles.map((p) => p.email));
   let created = 0;
   const noEmail: string[] = [];
   const errors: string[] = [];
+  const logins: { name: string; login: string }[] = [];
   for (const p of parts) {
     if (profiles.some((x) => x.consultant_id === p.consultant_id)) continue;
     const c = await s.get("consultants", p.consultant_id);
     if (!c) continue;
-    if (!c.email) { noEmail.push(c.full_name); continue; }
-    try { await createAccount(actor, c.id, c.email, password); created++; }
+    let ident = c.email;
+    if (!ident || useUsernames) {
+      if (!useUsernames) { noEmail.push(c.full_name); continue; }
+      const base = slugUsername(c.full_name) || c.code.toLowerCase();
+      let u = base, n = 2;
+      while (taken.has(loginEmail(u))) u = `${base}${n++}`;
+      ident = u;
+    }
+    taken.add(loginEmail(ident));
+    try { logins.push({ name: c.full_name, login: await createAccount(actor, c.id, ident, password, true) }); created++; }
     catch (e) { errors.push(`${c.full_name}: ${e instanceof Error ? e.message : "hata"}`); }
   }
   await audit(actor, "account.bulk_create", "profile", null, null, { created, noEmail, errors }, competitionId);
-  return { created, noEmail, errors };
+  return { created, noEmail, errors, logins };
 }
 
 export async function removeParticipation(actor: Actor, participationId: string) {

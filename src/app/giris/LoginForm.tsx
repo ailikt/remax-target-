@@ -7,8 +7,8 @@ export function LoginForm({ demo }: { demo: { admin: string; consultant: string;
   return (
     <form action={action} className="space-y-4">
       <div>
-        <label className="label" htmlFor="email">E-posta</label>
-        <input id="email" name="email" type="email" required autoComplete="username" className="input" defaultValue={demo?.admin ?? ""} />
+        <label className="label" htmlFor="email">Kullanıcı adı veya e-posta</label>
+        <input id="email" name="email" type="text" required autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="ör. alifaruk" className="input" defaultValue={demo?.admin ?? ""} />
       </div>
       <div>
         <label className="label" htmlFor="password">Şifre</label>

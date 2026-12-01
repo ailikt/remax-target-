@@ -74,7 +74,7 @@ export async function accountAction(_: ActionState, fd: FormData) {
 }
 export async function bulkAccountsAction(_: ActionState, fd: FormData) {
   return run(async (actor, cid) => {
-    const r = await A.createAccountsBulk(actor, cid, str(fd, "password"));
+    const r = await A.createAccountsBulk(actor, cid, str(fd, "password"), str(fd, "mode") !== "email");
     const extra = [r.noEmail.length ? `E-postası olmayan ${r.noEmail.length} kişi atlandı: ${r.noEmail.join(", ")}` : "", r.errors.length ? `Hatalar: ${r.errors.join("; ")}` : ""].filter(Boolean).join(" · ");
     return `${r.created} danışmana hesap açıldı.${extra ? " " + extra : ""}`;
   });

@@ -31,11 +31,13 @@ export default async function ConsultantsPage({ searchParams }: { searchParams: 
         </div>
         <div className="card p-5">
           <SectionTitle kicker="Giriş hesapları" title="Toplu hesap aç" />
-          <p className="mb-3 text-sm text-white/60">E-postası olan ve henüz hesabı olmayan herkese bu başlangıç şifresiyle hesap açılır. Danışmanlar ilk girişte üst menüdeki <b>Şifre</b> bağlantısından kendi şifrelerini belirler.</p>
+          <p className="mb-3 text-sm text-white/60">Hesabı olmayan herkese ortak bir başlangıç şifresiyle hesap açılır. Giriş <b>kullanıcı adıyla</b> yapılır (ör. Ali Faruk → <code>alifaruk</code>). Danışman <b>ilk girişte kendi şifresini belirlemek zorundadır</b>.</p>
           <ActionForm action={bulkAccountsAction} className="flex flex-wrap gap-2" confirm="Hesabı olmayan tüm danışmanlara hesap açılsın mı?" resetOnSuccess>
-            <input name="password" type="text" required minLength={8} placeholder="Başlangıç şifresi (min. 8)" className="input flex-1" />
+            <input type="hidden" name="mode" value="username" />
+            <input name="password" type="text" required minLength={6} placeholder="Başlangıç şifresi (min. 6), ör. Target2026" className="input flex-1" />
             <button className="btn-gold">Hesapları aç</button>
           </ActionForm>
+          <a href="/api/rapor/kullanicilar" className="btn-ghost btn-sm mt-3">⬇ Kullanıcı adları listesini indir (Excel)</a>
         </div>
       </div>
       <div className="card p-5">
