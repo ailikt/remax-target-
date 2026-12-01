@@ -266,8 +266,8 @@ export async function previewConsultants(competitionId: string, buf: Buffer, fil
     if (isLeader && !teamName) { pr.status = "error"; pr.messages.push("Takım lideri işaretli ama takım boş"); continue; }
     if (isLeader) {
       const k = norm(teamName!);
-      if (leaderOfTeam.has(k)) { pr.status = "error"; pr.messages.push(`${teamName} için dosyada birden fazla lider var`); continue; }
-      leaderOfTeam.set(k, code);
+      if (leaderOfTeam.has(k)) pr.warnings.push(`${teamName} için ortak lider olarak eklenecek`);
+      else leaderOfTeam.set(k, code);
     }
     const active = r.active == null || String(r.active).trim() === "" ? part?.active_status ?? "active" : parseActive(r.active);
     if (!active) { pr.status = "error"; pr.messages.push("Aktiflik 'Aktif' veya 'Pasif' olmalı"); continue; }
@@ -310,7 +310,7 @@ export async function previewConsultants(competitionId: string, buf: Buffer, fil
       }
       if (norm(curTeam ?? "") !== norm(teamName ?? "")) pr.changes.push({ field: "Takım", from: curTeam, to: teamName });
       if (part && part.active_status !== active) pr.changes.push({ field: "Aktiflik", from: part.active_status === "active" ? "Aktif" : "Pasif", to: active === "active" ? "Aktif" : "Pasif" });
-      if (isLeader && !ds.teams.some((t) => t.leader_consultant_id === existing!.id)) pr.changes.push({ field: "Takım lideri", from: "Hayır", to: "Evet" });
+      if (isLeader && !ds.teams.some((t) => t.leader_consultant_id === existing!.id) && !part?.co_leader) pr.changes.push({ field: "Takım lideri", from: "Hayır", to: "Evet" });
       pr.status = pr.changes.length ? "update" : "unchanged";
       if (!pr.changes.length) pr.messages.push("Değişiklik yok — atlanacak");
     } else {
@@ -359,9 +359,17 @@ async function applyConsultants(actor: Actor, competitionId: string, preview: Im
     if (p.isLeader && tid) leaders.push([tid, c.id]);
     applied++;
   }
-  for (const [tid, cid] of leaders) {
+  // Bir takımda birden fazla lider: ilki ana lider, diğerleri ortak lider
+  const byTeam = new Map<string, string[]>();
+  for (const [tid, cid] of leaders) byTeam.set(tid, [...(byTeam.get(tid) ?? []), cid]);
+  for (const [tid, ids] of byTeam) {
     const t = await s.get("teams", tid);
-    if (t) await saveTeam(actor, competitionId, { id: tid, name: t.name, leader_consultant_id: cid });
+    if (!t) continue;
+    const parts = await s.list("participations", { competition_id: competitionId, team_id: tid });
+    const existingCo = parts.filter((p) => p.co_leader).map((p) => p.consultant_id);
+    // Mevcut lider korunur; dosyadaki ek liderler ortak lider olur
+    const main = t.leader_consultant_id ?? ids[0];
+    await saveTeam(actor, competitionId, { id: tid, name: t.name, leader_consultant_id: main, co_leader_ids: [...new Set([...existingCo, ...ids])].filter((x) => x !== main) });
   }
   return applied;
 }

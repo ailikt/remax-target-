@@ -68,6 +68,7 @@ create table if not exists public.participations (
   active_verified_at timestamptz,
   prize_eligible boolean not null default true,
   ineligible_reason text,
+  co_leader boolean not null default false,
   unique (competition_id, consultant_id)
 );
 

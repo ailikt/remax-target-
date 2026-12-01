@@ -159,6 +159,7 @@ export function computeStandings(ds: Dataset, today: string): StandingsResult {
   const leagueById = new Map(leagues.map((l) => [l.id, l]));
   const teamById = new Map(teams.map((t) => [t.id, t]));
   const leaderIds = new Set(teams.map((t) => t.leader_consultant_id).filter(Boolean) as string[]);
+  for (const p of participations) if (p.co_leader && p.team_id) leaderIds.add(p.consultant_id);
 
   // ---- Bireysel ciro hesabı ----
   const rows: ConsultantStanding[] = [];
@@ -310,7 +311,7 @@ export function computeStandings(ds: Dataset, today: string): StandingsResult {
     }
     const members = memberParts.map((p) => {
       const row = rows.find((r) => r.consultantId === p.consultant_id);
-      const isLeader = p.consultant_id === t.leader_consultant_id;
+      const isLeader = p.consultant_id === t.leader_consultant_id || (!!p.co_leader && p.team_id === t.id);
       const counted = isCountedActive(p) && (tr.includeLeader || !isLeader);
       return {
         consultantId: p.consultant_id,
@@ -341,7 +342,8 @@ export function computeStandings(ds: Dataset, today: string): StandingsResult {
       teamId: t.id,
       name: t.name,
       leaderId: t.leader_consultant_id,
-      leaderName: t.leader_consultant_id ? consultantById.get(t.leader_consultant_id)?.full_name ?? null : null,
+      leaderName: [t.leader_consultant_id, ...memberParts.filter((p) => p.co_leader && p.consultant_id !== t.leader_consultant_id).map((p) => p.consultant_id)]
+        .filter(Boolean).map((id) => consultantById.get(id!)?.full_name).filter(Boolean).join(" & ") || null,
       members: members.sort((a, b) => Number(b.isLeader) - Number(a.isLeader) || b.revenue - a.revenue),
       activeCount,
       transactingCount,

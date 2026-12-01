@@ -56,7 +56,7 @@ function Rows({ rows, rankKey, accent }: { rows: ConsultantStanding[]; rankKey: 
             <div className="truncate text-3xl font-bold">{r.name}</div>
             <div className={`text-xl ${t.text}`}>{rankKey === "officeRank" ? r.leagueName : r.teamName ?? ""}</div>
           </div>
-          <div className="h-display text-4xl font-bold tabular-nums text-gold-300">{tlShort(r.revenue)}</div>
+          <div className="h-display shrink-0 text-4xl font-bold tabular-nums text-gold-300">{tlShort(r.revenue)}</div>
         </div>
       ))}
     </div>
@@ -113,7 +113,7 @@ export default async function TvPage({ searchParams }: { searchParams: Promise<{
               <div className="text-xl text-white/60">Lider: {t.leaderName ?? "—"} · {t.activeCount} aktif · {t.transactingCount}/{t.requiredTransacting} işlem şartı</div>
             </div>
             <div className={`rounded-full px-5 py-2 text-xl font-bold ${t.eligible ? "bg-emerald-500/20 text-emerald-300" : "bg-crimson-500/20 text-crimson-400"}`}>{t.eligible ? "ŞARTLAR TAMAM" : "ŞARTLAR EKSİK"}</div>
-            <div className="h-display w-64 text-right text-5xl font-bold gold-text">{tlShort(t.revenue)}</div>
+            <div className="h-display shrink-0 text-right text-5xl font-bold gold-text">{tlShort(t.revenue)}</div>
           </div>
         ))}
       </div>

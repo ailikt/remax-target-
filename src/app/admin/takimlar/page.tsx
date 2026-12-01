@@ -29,8 +29,13 @@ export default async function TeamsPage() {
             <ActionForm action={saveTeamAction} className="space-y-2">
               <input type="hidden" name="id" value={t.teamId} />
               <input name="name" defaultValue={t.name} className="input" />
+              <label className="label">Lider</label>
               <select name="leader_consultant_id" defaultValue={t.leaderId ?? ""} className="input">
                 <option value="">— Lider yok —</option>{people.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
+              </select>
+              <label className="label">Ortak lider (isteğe bağlı)</label>
+              <select name="co_leader_id" defaultValue={ds.participations.find((p) => p.team_id === t.teamId && p.co_leader)?.consultant_id ?? ""} className="input">
+                <option value="">— Yok —</option>{people.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
               </select>
               <button className="btn-gold w-full">Kaydet</button>
             </ActionForm>

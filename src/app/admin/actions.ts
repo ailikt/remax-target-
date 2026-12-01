@@ -88,7 +88,8 @@ export async function removeParticipationAction(_: ActionState, fd: FormData) {
 // ---------------- Takım
 export async function saveTeamAction(_: ActionState, fd: FormData) {
   return run(async (actor, cid) => {
-    await A.saveTeam(actor, cid, { id: str(fd, "id") || undefined, name: str(fd, "name"), leader_consultant_id: str(fd, "leader_consultant_id") || null });
+    const id = str(fd, "id") || undefined;
+    await A.saveTeam(actor, cid, { id, name: str(fd, "name"), leader_consultant_id: str(fd, "leader_consultant_id") || null, co_leader_ids: id ? [str(fd, "co_leader_id")].filter(Boolean) : undefined });
     return "Takım kaydedildi.";
   });
 }

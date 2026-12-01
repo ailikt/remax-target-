@@ -1,6 +1,6 @@
 export const tl = (n: number) => new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 }).format(n) + " TL";
-export const tlShort = (n: number) =>
-  n >= 1_000_000 ? `${(n / 1_000_000).toLocaleString("tr-TR", { maximumFractionDigits: 2 })} M TL` : n >= 1000 ? `${Math.round(n / 1000).toLocaleString("tr-TR")} B TL` : `${n} TL`;
+/** Ciro her yerde tam TL olarak gösterilir (ör. 62.100 TL, 1.250.000 TL) */
+export const tlShort = (n: number) => tl(n);
 export const pct = (n: number) => `%${n.toLocaleString("tr-TR", { maximumFractionDigits: 1 })}`;
 export const dateTr = (iso: string | null | undefined) => {
   if (!iso) return "—";

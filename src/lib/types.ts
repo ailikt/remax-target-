@@ -75,6 +75,8 @@ export interface Participation {
   /** Bireysel ödüle uygunluk (yönetim diskalifiye edebilir) */
   prize_eligible: boolean;
   ineligible_reason: string | null;
+  /** Takımın ortak lideri (bir takımda birden fazla lider olabilir) */
+  co_leader?: boolean;
 }
 
 export type TxStatus = "completed" | "deposit" | "bank_entry" | "offer" | "pending" | "cancelled";

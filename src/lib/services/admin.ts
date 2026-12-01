@@ -79,6 +79,7 @@ export async function saveConsultant(actor: Actor, competitionId: string, input:
       league_id: input.league_id, team_id: input.team_id, active_status: input.active_status, prize_eligible: input.prize_eligible,
       ineligible_reason: input.prize_eligible ? null : input.ineligible_reason || "Yönetim kararı",
       ...(statusChanged ? { active_verified: false, active_verified_by: null, active_verified_at: null } : {}),
+      ...(part.team_id !== input.team_id && part.co_leader ? { co_leader: false } : {}),
     });
   }
   await audit(actor, partBefore && partBefore.league_id !== input.league_id && started ? "consultant.league_correction" : "consultant.update", "consultant", input.id,
@@ -174,7 +175,7 @@ export async function removeParticipation(actor: Actor, participationId: string)
 }
 
 // ------------------------------------------------------------ TAKIM
-export async function saveTeam(actor: Actor, competitionId: string, input: { id?: string; name: string; leader_consultant_id: string | null }) {
+export async function saveTeam(actor: Actor, competitionId: string, input: { id?: string; name: string; leader_consultant_id: string | null; co_leader_ids?: string[] }) {
   const s = getStore();
   if (!input.name.trim()) fail("Takım adı zorunlu");
   const teams = await s.list("teams", { competition_id: competitionId });
@@ -194,6 +195,15 @@ export async function saveTeam(actor: Actor, competitionId: string, input: { id?
     const [p] = await s.list("participations", { competition_id: competitionId, consultant_id: input.leader_consultant_id });
     if (!p) fail("Lider bu yarışmaya kayıtlı değil");
     if (p.team_id !== team.id) await s.update("participations", p.id, { team_id: team.id });
+  }
+  if (input.co_leader_ids) {
+    // Ortak liderler: takıma üye yapılır ve işaretlenir; listede olmayanların işareti kaldırılır
+    const want = new Set(input.co_leader_ids.filter((id) => id && id !== input.leader_consultant_id));
+    for (const p of await s.list("participations", { competition_id: competitionId })) {
+      if (want.has(p.consultant_id)) {
+        if (p.team_id !== team.id || !p.co_leader) await s.update("participations", p.id, { team_id: team.id, co_leader: true });
+      } else if (p.team_id === team.id && p.co_leader) await s.update("participations", p.id, { co_leader: false });
+    }
   }
   await audit(actor, input.id ? "team.update" : "team.create", "team", team.id, before, team, competitionId);
   return team;
