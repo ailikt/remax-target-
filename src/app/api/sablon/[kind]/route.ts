@@ -1,11 +1,11 @@
-import { getSessionUser } from "@/lib/auth/session";
+import { getSessionUser, isStaff } from "@/lib/auth/session";
 import { currentCompetition, getStandings } from "@/lib/services/competition";
 import { CONSULTANT_COLUMNS, TOTALS_COLUMNS, TX_COLUMNS, buildWorkbook } from "@/lib/services/spreadsheet";
 
 export const dynamic = "force-dynamic";
 export async function GET(_: Request, { params }: { params: Promise<{ kind: string }> }) {
   const u = await getSessionUser();
-  if (u?.role !== "admin") return new Response("Yetkisiz", { status: 403 });
+  if (!isStaff(u)) return new Response("Yetkisiz", { status: 403 });
   const { kind } = await params;
   const comp = (await currentCompetition())!;
   const { ds, st } = await getStandings(comp.id);

@@ -3,6 +3,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { requireAdmin } from "@/lib/auth/session";
 import { currentCompetition, listCompetitions } from "@/lib/services/competition";
 import { switchCompetitionAction } from "./actions";
+import { ReadOnlyProvider } from "@/components/ReadOnly";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +46,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             ))}
           </nav>
         </aside>
-        <main className="min-w-0 space-y-6">{children}</main>
+        <main className="min-w-0 space-y-6">
+          {user.role === "viewer" && (
+            <div className="rounded-xl border border-royal-500/40 bg-royal-500/10 px-4 py-3 text-sm text-royal-400">👁 <b>Salt okunur görünüm (Broker).</b> Tüm verileri ve raporları görebilirsiniz; değişiklik yapılamaz.</div>
+          )}
+          <ReadOnlyProvider readOnly={user.role !== "admin"}>{children}</ReadOnlyProvider>
+        </main>
       </div>
     </>
   );

@@ -1,4 +1,4 @@
-import { getSessionUser } from "@/lib/auth/session";
+import { getSessionUser, isStaff } from "@/lib/auth/session";
 import { getStore } from "@/lib/data";
 import { displayLogin } from "@/lib/format";
 import { currentCompetition, loadDataset } from "@/lib/services/competition";
@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 /** Danışmanların giriş kullanıcı adları (şifreler saklanmaz/gösterilmez) */
 export async function GET() {
   const u = await getSessionUser();
-  if (u?.role !== "admin") return new Response("Yetkisiz", { status: 403 });
+  if (!isStaff(u)) return new Response("Yetkisiz", { status: 403 });
   const comp = (await currentCompetition())!;
   const ds = await loadDataset(comp.id);
   const profiles = await getStore().list("profiles");

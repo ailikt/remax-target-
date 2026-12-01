@@ -18,7 +18,7 @@ create unique index if not exists consultants_code_uq on public.consultants (upp
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   email text not null,
-  role text not null check (role in ('admin','consultant')),
+  role text not null check (role in ('admin','viewer','consultant')),
   consultant_id uuid references public.consultants(id) on delete set null,
   display_name text not null
 );

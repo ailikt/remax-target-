@@ -8,7 +8,7 @@ import { LoginForm } from "./LoginForm";
 export const dynamic = "force-dynamic";
 export default async function LoginPage() {
   const u = await getSessionUser();
-  if (u) redirect(u.role === "admin" ? "/admin" : "/panel");
+  if (u) redirect(u.role !== "consultant" ? "/admin" : "/panel");
   return (
     <main className="flex min-h-screen items-center justify-center p-4">
       <div className="w-full max-w-md">

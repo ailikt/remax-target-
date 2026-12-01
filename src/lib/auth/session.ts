@@ -66,9 +66,12 @@ export async function requireUser(opts?: { allowMustChange?: boolean }): Promise
   return u;
 }
 
+export const isStaff = (u: Pick<SessionUser, "role"> | null | undefined) => u?.role === "admin" || u?.role === "viewer";
+
+/** Yönetim paneline giriş: yönetici veya broker (salt okunur) */
 export async function requireAdmin(): Promise<SessionUser> {
   const u = await requireUser();
-  if (u.role !== "admin") redirect("/panel");
+  if (!isStaff(u)) redirect("/panel");
   return u;
 }
 

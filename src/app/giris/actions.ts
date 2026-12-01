@@ -6,7 +6,7 @@ export async function loginAction(_: unknown, fd: FormData) {
   const err = await signIn(String(fd.get("email") ?? ""), String(fd.get("password") ?? ""));
   if (err) return { error: err };
   const u = await getSessionUser();
-  redirect(u?.role === "admin" ? "/admin" : "/panel");
+  redirect(u && u.role !== "consultant" ? "/admin" : "/panel");
 }
 
 export async function logoutAction() {

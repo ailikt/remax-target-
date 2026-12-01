@@ -19,7 +19,7 @@ export default async function PanelPage({ searchParams }: { searchParams: Promis
   const { ds, st } = await getStandings(comp.id);
   const sp = await searchParams;
   // Danışman yalnızca kendi verisini görür; yönetici önizleme için danışman seçebilir
-  const consultantId = user.role === "admin" ? sp.danisman ?? st.consultants[0]?.consultantId : user.consultant_id;
+  const consultantId = user.role !== "consultant" ? sp.danisman ?? st.consultants[0]?.consultantId : user.consultant_id;
   const me = st.consultants.find((c) => c.consultantId === consultantId);
   const snaps = await latestSnapshots(comp.id);
   const prev = snaps[0] ? { label: snaps[0].label, data: snaps[0].data } : null;
@@ -52,7 +52,7 @@ export default async function PanelPage({ searchParams }: { searchParams: Promis
       <AppHeader user={user} competitionName={comp.name} />
       <AutoRefresh />
       <main className="mx-auto max-w-7xl space-y-6 px-4 py-6">
-        {user.role === "admin" && (
+        {user.role !== "consultant" && (
           <form className="card no-print flex flex-wrap items-center gap-2 p-3 text-sm">
             <span className="text-white/60">Yönetici önizleme — danışman:</span>
             <select name="danisman" defaultValue={me.consultantId} className="input max-w-xs">

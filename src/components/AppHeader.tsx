@@ -5,7 +5,7 @@ import type { SessionUser } from "@/lib/auth/session";
 import { isDemo } from "@/lib/config";
 
 export function AppHeader({ user, competitionName }: { user: SessionUser; competitionName?: string }) {
-  const links = user.role === "admin"
+  const links = user.role !== "consultant"
     ? [["/admin", "Yönetim"], ["/siralama", "Sıralamalar"], ["/panel", "Danışman Görünümü"], ["/tv", "TV Modu"]]
     : [["/panel", "Panelim"], ["/siralama", "Sıralamalar"], ["/tv", "TV Modu"]];
   return (
@@ -20,6 +20,7 @@ export function AppHeader({ user, competitionName }: { user: SessionUser; compet
           {links.map(([href, label]) => (
             <Link key={href} href={href} className="rounded-lg px-3 py-1.5 font-semibold text-white/80 hover:bg-white/10 hover:text-white">{label}</Link>
           ))}
+          {user.role === "viewer" && <span className="badge mx-1 bg-royal-500/20 text-royal-400">Broker · salt okunur</span>}
           <Link href="/sifre" title="Şifre değiştir" className="mx-2 text-xs text-white/50 hover:text-gold-300"><span className="hidden sm:inline">{user.display_name} · </span>Şifre</Link>
           <form action={logoutAction}><button className="btn-ghost btn-sm">Çıkış</button></form>
         </nav>

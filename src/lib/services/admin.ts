@@ -119,6 +119,37 @@ export async function verifyActivity(actor: Actor, participationId: string, veri
  * Danışman hesabı: e-posta VEYA kullanıcı adı (ör. "alifaruk") ile.
  * mustChange: ilk girişte danışman kendi şifresini belirlemek zorunda.
  */
+/** Yönetim kullanıcısı: "admin" (tam yetki) veya "viewer" (broker, salt okunur) */
+export async function saveStaffAccount(actor: Actor, input: { name: string; identifier: string; password: string; role: "admin" | "viewer" }) {
+  const s = getStore();
+  if (!input.name.trim()) fail("Ad soyad zorunlu");
+  if (!["admin", "viewer"].includes(input.role)) fail("Geçersiz rol");
+  if (input.password.length < 8) fail("Yönetim hesabı şifresi en az 8 karakter olmalı");
+  const email = loginEmail(input.identifier || input.name);
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.startsWith("@")) fail("Geçerli bir kullanıcı adı veya e-posta girin");
+  const [existing] = await s.list("profiles", { email });
+  if (existing && existing.role === "consultant") fail("Bu kullanıcı adı bir danışmana ait");
+  if (existing && existing.id === actor.id && input.role !== "admin") fail("Kendi yönetici yetkinizi kaldıramazsınız");
+  if (dataMode() === "supabase") {
+    const adm = (s as SupabaseStore).admin();
+    if (existing) {
+      const { error } = await adm.updateUserById(existing.id, { password: input.password, user_metadata: { must_change: true } });
+      if (error) fail(error.message);
+      await s.update("profiles", existing.id, { role: input.role, display_name: input.name.trim() });
+    } else {
+      const { data, error } = await adm.createUser({ email, password: input.password, email_confirm: true, user_metadata: { must_change: true } });
+      if (error || !data.user) fail(error?.message ?? "Hesap oluşturulamadı");
+      await s.insert("profiles", [{ id: data.user.id, email, role: input.role, consultant_id: null, display_name: input.name.trim() }]);
+    }
+  } else {
+    const hash = await bcrypt.hash(input.password, 10);
+    if (existing) await s.update("profiles", existing.id, { role: input.role, display_name: input.name.trim(), password_hash: hash, must_change: true });
+    else await s.insert("profiles", [{ id: uid(), email, role: input.role, consultant_id: null, display_name: input.name.trim(), password_hash: hash, must_change: true }]);
+  }
+  await audit(actor, "staff.upsert", "profile", null, null, { login: displayLogin(email), role: input.role, name: input.name }, null);
+  return displayLogin(email);
+}
+
 /** Toplu aktiflik onayı: tek belge yüklenir, seçilen aktif danışmanların hepsi bu belgeyle onaylanır */
 export async function verifyActivityBulk(actor: Actor, competitionId: string, participationIds: string[], document: File | null) {
   const s = getStore();

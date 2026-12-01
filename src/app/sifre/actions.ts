@@ -27,6 +27,6 @@ export async function changePasswordAction(_: unknown, fd: FormData): Promise<{ 
     await getStore().update("profiles", u.id, { password_hash: await bcrypt.hash(next, 10), must_change: false });
   }
   await audit(u, "account.password_change", "profile", u.id, null, null, null);
-  if (u.mustChange) redirect(u.role === "admin" ? "/admin" : "/panel");
+  if (u.mustChange) redirect(u.role !== "consultant" ? "/admin" : "/panel");
   return { ok: "Şifreniz değiştirildi." };
 }

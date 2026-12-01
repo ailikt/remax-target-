@@ -1,7 +1,9 @@
 import { ActionForm } from "@/components/ActionForm";
 import { SectionTitle } from "@/components/ui";
 import { currentCompetition, listCompetitions, loadDataset } from "@/lib/services/competition";
-import { createCompetitionAction, deleteLeagueAction, saveCompetitionAction } from "../actions";
+import { createCompetitionAction, deleteLeagueAction, saveCompetitionAction, staffAccountAction } from "../actions";
+import { getStore } from "@/lib/data";
+import { displayLogin } from "@/lib/format";
 
 export default async function CompetitionPage() {
   const comp = (await currentCompetition())!;
@@ -9,6 +11,7 @@ export default async function CompetitionPage() {
   const all = await listCompetitions();
   const r = comp.rules;
   const leagues = [...ds.leagues].sort((a, b) => a.sort_order - b.sort_order);
+  const staff = (await getStore().list("profiles")).filter((p) => p.role !== "consultant");
   const blanks = [{ id: "", code: "", name: "", min_revenue: 0, prize: "Yurt dışı tatil", color: "gold" }];
   return (
     <>
@@ -92,6 +95,26 @@ export default async function CompetitionPage() {
         <ul className="mt-4 space-y-1 text-sm text-white/70">
           {all.map((c) => <li key={c.id}>• {c.name} — {c.start_date} / {c.end_date} — {c.status === "draft" ? "Taslak" : c.status === "active" ? "Aktif" : "Kesinleşti"}</li>)}
         </ul>
+      </div>
+      <div className="card p-5" id="yonetim-kullanicilari">
+        <SectionTitle kicker="Erişim" title="Yönetim kullanıcıları" />
+        <table className="table mb-4">
+          <thead><tr><th>Ad Soyad</th><th>Kullanıcı adı</th><th>Yetki</th></tr></thead>
+          <tbody>
+            {staff.map((p) => (
+              <tr key={p.id}><td>{p.display_name}</td><td className="font-mono text-xs">{displayLogin(p.email)}</td>
+                <td>{p.role === "admin" ? <span className="badge bg-gold-500/15 text-gold-300">Yönetici · tam yetki</span> : <span className="badge bg-royal-500/20 text-royal-400">Broker · salt okunur</span>}</td></tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="mb-3 text-sm text-white/60"><b>Broker (salt okunur)</b>: yönetim panelindeki her şeyi, raporları ve değişiklik kayıtlarını görür; hiçbir değişiklik yapamaz. Kullanıcı ilk girişte kendi şifresini belirler.</p>
+        <ActionForm action={staffAccountAction} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" resetOnSuccess>
+          <div><label className="label">Ad soyad</label><input name="name" required className="input" placeholder="Kaya Kartal" /></div>
+          <div><label className="label">Kullanıcı adı (veya e-posta)</label><input name="login" className="input" placeholder="kayakartal" autoCapitalize="none" /></div>
+          <div><label className="label">Başlangıç şifresi (min. 8)</label><input name="password" type="text" required minLength={8} className="input" /></div>
+          <div><label className="label">Yetki</label><select name="role" defaultValue="viewer" className="input"><option value="viewer">Broker · sadece görüntüleme</option><option value="admin">Yönetici · tam yetki</option></select></div>
+          <div><button className="btn-gold">Hesabı oluştur</button></div>
+        </ActionForm>
       </div>
     </>
   );
