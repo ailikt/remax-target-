@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { Wordmark } from "./Brand";
 import { Watermark } from "./Watermark";
+import { logAccess } from "@/lib/services/access";
 import { logoutAction } from "@/app/giris/actions";
 import type { SessionUser } from "@/lib/auth/session";
 import { isDemo } from "@/lib/config";
 
-export function AppHeader({ user, competitionName }: { user: SessionUser; competitionName?: string }) {
+export async function AppHeader({ user, competitionName }: { user: SessionUser; competitionName?: string }) {
+  await logAccess(user, "view");
   const links = user.role !== "consultant"
     ? [["/admin", "Yönetim"], ["/siralama", "Sıralamalar"], ["/panel", "Danışman Görünümü"], ["/tv", "TV Modu"]]
     : [["/panel", "Panelim"], ["/siralama", "Sıralamalar"], ["/tv", "TV Modu"]];

@@ -22,6 +22,7 @@ const NAV = [
   ["/admin/yarisma", "Yarışma & Kurallar", "🏆"],
   ["/admin/raporlar", "Raporlar", "📄"],
   ["/admin/kayitlar", "Değişiklik Kayıtları", "🕘"],
+  ["/admin/girisler", "Giriş Kayıtları", "🔐"],
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -31,7 +32,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     const path = (await headers()).get("x-pathname") ?? "/admin";
     if (!OBSERVER_ADMIN_PATHS.includes(path.replace(/\/$/, ""))) redirect("/admin");
   }
-  const nav = observer ? NAV.filter(([href]) => OBSERVER_ADMIN_PATHS.includes(href)) : NAV;
+  const nav = observer ? NAV.filter(([href]) => OBSERVER_ADMIN_PATHS.includes(href)) : user.role === "admin" ? NAV : NAV.filter(([href]) => href !== "/admin/girisler");
   const comp = await currentCompetition();
   const all = await listCompetitions();
   return (

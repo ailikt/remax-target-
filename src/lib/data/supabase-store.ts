@@ -40,7 +40,7 @@ export class SupabaseStore implements Store {
     const clean = rows.map((r) => { const { password_hash, ...rest } = r as unknown as Record<string, unknown>; void password_hash; return rest; });
     const { error } = await this.db.from(table).insert(clean);
     if (error) throw new Error(error.code === "23505" ? "Yinelenen kayıt (benzersizlik kuralı)" : error.message);
-    await this.bump();
+    if (table !== "access_log") await this.bump(); // giriş kayıtları ekranları yenilemesin
   }
 
   async update<K extends TableName>(table: K, id: string, patch: Partial<Tables[K]>) {
@@ -75,6 +75,18 @@ export class SupabaseStore implements Store {
     const { data, error } = await this.db.storage.from(bucket).download(name);
     if (error || !data) return null;
     return { data: Buffer.from(await data.arrayBuffer()), contentType: data.type || "application/octet-stream" };
+  }
+
+  /** Supabase Auth'un tuttuğu son giriş zamanları (özellik eklenmeden önceki girişler dahil) */
+  async lastSignIns(): Promise<Record<string, string | null>> {
+    const out: Record<string, string | null> = {};
+    for (let page = 1; page < 20; page++) {
+      const { data, error } = await this.db.auth.admin.listUsers({ page, perPage: 1000 });
+      if (error || !data) break;
+      data.users.forEach((u) => (out[u.id] = u.last_sign_in_at ?? null));
+      if (data.users.length < 1000) break;
+    }
+    return out;
   }
 
   admin() {

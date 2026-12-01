@@ -33,8 +33,8 @@ export class FileStore implements Store {
     return this.cache;
   }
 
-  private persist(db: DB) {
-    db._version++;
+  private persist(db: DB, bump = true) {
+    if (bump) db._version++;
     const tmp = this.file + ".tmp";
     fs.writeFileSync(tmp, JSON.stringify(db));
     fs.renameSync(tmp, this.file);
@@ -42,11 +42,11 @@ export class FileStore implements Store {
     this.cache = db;
   }
 
-  private write<T>(fn: (db: DB) => T): Promise<T> {
+  private write<T>(fn: (db: DB) => T, bump = true): Promise<T> {
     const run = this.chain.then(() => {
       const db = this.load();
       const out = fn(db);
-      this.persist(db);
+      this.persist(db, bump);
       return out;
     });
     this.chain = run.catch(() => undefined);
@@ -78,7 +78,7 @@ export class FileStore implements Store {
         if (arr.some((x) => (x as { id: string }).id === (r as { id: string }).id)) throw new Error(`Yinelenen kayıt: ${table}`);
         arr.push(structuredClone(r));
       }
-    });
+    }, table !== "access_log"); // giriş kayıtları ekranları yenilemesin
   }
 
   update<K extends TableName>(table: K, id: string, patch: Partial<Tables[K]>) {

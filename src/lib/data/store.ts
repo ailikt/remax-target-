@@ -1,5 +1,5 @@
 import type {
-  AuditEntry, Competition, Consultant, Decision, ImportBatch, League, Participation, Profile,
+  AccessEntry, AuditEntry, Competition, Consultant, Decision, ImportBatch, League, Participation, Profile,
   RankingSnapshot, Referral, RevenueTotal, Team, Transaction,
 } from "../types";
 
@@ -16,6 +16,7 @@ export interface Tables {
   ranking_snapshots: RankingSnapshot;
   import_batches: ImportBatch;
   audit_log: AuditEntry;
+  access_log: AccessEntry;
   profiles: Profile;
 }
 export type TableName = keyof Tables;

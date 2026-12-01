@@ -193,6 +193,17 @@ export interface AuditEntry {
   at: string;
 }
 
+/** Giriş ve ekran görüntüleme kaydı (yalnızca yönetici görür) */
+export interface AccessEntry {
+  id: string;
+  user_id: string;
+  user_name: string;
+  role: string;
+  event: "login" | "view";
+  path: string | null;
+  at: string;
+}
+
 export interface Profile {
   id: string; // auth user id
   email: string;

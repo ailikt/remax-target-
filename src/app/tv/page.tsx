@@ -7,6 +7,7 @@ import type { CategoryResult, ConsultantStanding, StandingsResult } from "@/lib/
 import { dateTr, tl, tlShort } from "@/lib/format";
 import { currentCompetition, getStandings } from "@/lib/services/competition";
 import { TvStage } from "./TvStage";
+import { logAccess } from "@/lib/services/access";
 
 export const dynamic = "force-dynamic";
 
@@ -85,6 +86,7 @@ export default async function TvPage({ searchParams }: { searchParams: Promise<{
   const keyOk = !!process.env.TV_ACCESS_KEY && sp.key === process.env.TV_ACCESS_KEY;
   const user = await getSessionUser();
   if (!keyOk && !user) redirect("/giris");
+  await logAccess(user, "view", "/tv");
   // Ofis TV'sinde ciro rakamları GİZLİDİR. Yalnızca giriş yapmış yönetim, ?ciro=1 ile açıkça isterse gösterilir.
   const show = sp.ciro === "1" && canViewAdmin(user);
   const comp = await currentCompetition();
