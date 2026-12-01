@@ -96,6 +96,16 @@ export default async function CompetitionPage() {
           {all.map((c) => <li key={c.id}>• {c.name} — {c.start_date} / {c.end_date} — {c.status === "draft" ? "Taslak" : c.status === "active" ? "Aktif" : "Kesinleşti"}</li>)}
         </ul>
       </div>
+      <div className="card p-5" id="tv">
+        <SectionTitle kicker="Ofis ekranı" title="TV bağlantısı" />
+        {process.env.TV_ACCESS_KEY ? (
+          <>
+            <p className="mb-2 text-sm text-white/60">Bu bağlantı giriş gerektirmez ve <b>ciro rakamlarını göstermez</b> (sadece sıralama, isimler, ligler ve ödül durumları). Ofis TV'sinin tarayıcısında açıp tam ekran yapın.</p>
+            <code className="block break-all rounded-lg bg-black/30 p-3 text-sm text-gold-200">/tv?key={process.env.TV_ACCESS_KEY}</code>
+            <p className="mt-2 text-xs text-white/40">Bağlantıyı değiştirmek için Vercel'de TV_ACCESS_KEY ayarını değiştirip yeniden yayınlayın; eski bağlantı çalışmaz.</p>
+          </>
+        ) : <p className="text-sm text-white/60">TV bağlantısı henüz ayarlanmadı (Vercel'de TV_ACCESS_KEY eklenmeli).</p>}
+      </div>
       <div className="card p-5" id="yonetim-kullanicilari">
         <SectionTitle kicker="Erişim" title="Yönetim kullanıcıları" />
         <table className="table mb-4">

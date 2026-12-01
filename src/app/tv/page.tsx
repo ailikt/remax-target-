@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { Crest } from "@/components/Brand";
 import { Countdown } from "@/components/Countdown";
 import { Avatar, tone } from "@/components/ui";
-import { getSessionUser } from "@/lib/auth/session";
+import { getSessionUser, isStaff } from "@/lib/auth/session";
 import type { CategoryResult, ConsultantStanding, StandingsResult } from "@/lib/engine/types";
 import { dateTr, tl, tlShort } from "@/lib/format";
 import { currentCompetition, getStandings } from "@/lib/services/competition";
@@ -44,7 +44,7 @@ function statusLine(res: CategoryResult) {
   return res.status === "winner" ? "KAZANAN" : "GÜNCEL LİDER";
 }
 
-function Rows({ rows, rankKey, accent }: { rows: ConsultantStanding[]; rankKey: "officeRank" | "leagueRank"; accent?: string }) {
+function Rows({ rows, rankKey, accent, show }: { rows: ConsultantStanding[]; rankKey: "officeRank" | "leagueRank"; accent?: string; show: boolean }) {
   const t = tone(accent);
   return (
     <div className="grid grid-cols-2 gap-x-10 gap-y-4">
@@ -56,14 +56,15 @@ function Rows({ rows, rankKey, accent }: { rows: ConsultantStanding[]; rankKey: 
             <div className="truncate text-3xl font-bold">{r.name}</div>
             <div className={`text-xl ${t.text}`}>{rankKey === "officeRank" ? r.leagueName : r.teamName ?? ""}</div>
           </div>
-          <div className="h-display shrink-0 text-4xl font-bold tabular-nums text-gold-300">{tlShort(r.revenue)}</div>
+          {show ? <div className="h-display shrink-0 text-4xl font-bold tabular-nums text-gold-300">{tlShort(r.revenue)}</div>
+            : r.meetsLeagueMin ? <div className="shrink-0 rounded-full bg-emerald-500/15 px-4 py-1 text-xl font-bold text-emerald-300">✓ Lig hedefi</div> : null}
         </div>
       ))}
     </div>
   );
 }
 
-function Spotlight({ res, st, accent }: { res: CategoryResult; st: StandingsResult; accent?: string }) {
+function Spotlight({ res, st, accent, show }: { res: CategoryResult; st: StandingsResult; accent?: string; show: boolean }) {
   const p = res.winnerId ? st.consultants.find((c) => c.consultantId === res.winnerId) : null;
   const t = tone(accent);
   return (
@@ -74,15 +75,18 @@ function Spotlight({ res, st, accent }: { res: CategoryResult; st: StandingsResu
         <div className="h-display text-6xl font-bold">{p?.name ?? (res.tiedIds.length ? res.tiedIds.map((id) => st.consultants.find((c) => c.consultantId === id)?.name).join(" & ") : "—")}</div>
         <div className="mt-1 text-2xl text-white/60">Ödül: <span className="text-white">{res.prize}</span> · Min. {tl(res.minRevenue)}</div>
       </div>
-      {p && <div className="h-display text-6xl font-bold gold-text">{tlShort(p.revenue)}</div>}
+      {p && show && <div className="h-display text-6xl font-bold gold-text">{tlShort(p.revenue)}</div>}
     </div>
   );
 }
 
-export default async function TvPage({ searchParams }: { searchParams: Promise<{ key?: string; sure?: string }> }) {
+export default async function TvPage({ searchParams }: { searchParams: Promise<{ key?: string; sure?: string; ciro?: string }> }) {
   const sp = await searchParams;
   const keyOk = !!process.env.TV_ACCESS_KEY && sp.key === process.env.TV_ACCESS_KEY;
-  if (!keyOk && !(await getSessionUser())) redirect("/giris");
+  const user = await getSessionUser();
+  if (!keyOk && !user) redirect("/giris");
+  // Ofis TV'sinde ciro rakamları GİZLİDİR. Yalnızca giriş yapmış yönetim, ?ciro=1 ile açıkça isterse gösterilir.
+  const show = sp.ciro === "1" && isStaff(user);
   const comp = await currentCompetition();
   if (!comp) return <div className="p-10">Aktif yarışma yok</div>;
   const { ds, st } = await getStandings(comp.id);
@@ -90,17 +94,17 @@ export default async function TvPage({ searchParams }: { searchParams: Promise<{
 
   const slides: React.ReactNode[] = [
     <Frame key="o" kicker={comp.name} title="Ofis Ciro Şampiyonu" endDate={end}>
-      <Spotlight res={st.office} st={st} />
-      <div className="mt-8"><Rows rows={st.consultants.slice(0, 6)} rankKey="officeRank" /></div>
+      <Spotlight res={st.office} st={st} show={show} />
+      <div className="mt-8"><Rows rows={st.consultants.slice(0, 6)} rankKey="officeRank" show={show} /></div>
     </Frame>,
     <Frame key="top" kicker="Ofis sıralaması" title="Top 10" endDate={end}>
-      <Rows rows={st.consultants.slice(0, 10)} rankKey="officeRank" />
+      <Rows rows={st.consultants.slice(0, 10)} rankKey="officeRank" show={show} />
     </Frame>,
     ...st.leagues.map((l) => (
       <Frame key={l.key} kicker={`Min. ${tl(l.minRevenue)} · ${l.prize}`} title={l.title} accent={l.color} endDate={end}>
-        <Spotlight res={l} st={st} accent={l.color} />
+        <Spotlight res={l} st={st} accent={l.color} show={show} />
         {l.transferNote && <div className="mt-4 text-2xl text-white/60">↪ {l.transferNote}</div>}
-        <div className="mt-8"><Rows rows={st.consultants.filter((c) => c.leagueId === l.leagueId).slice(0, 6)} rankKey="leagueRank" accent={l.color} /></div>
+        <div className="mt-8"><Rows rows={st.consultants.filter((c) => c.leagueId === l.leagueId).slice(0, 6)} rankKey="leagueRank" accent={l.color} show={show} /></div>
       </Frame>
     )),
     <Frame key="t" kicker={`Min. ${tl(comp.rules.team.minRevenue)} · ${comp.rules.team.prize}`} title="Takım Şampiyonası" accent="crimson" endDate={end}>
@@ -113,7 +117,7 @@ export default async function TvPage({ searchParams }: { searchParams: Promise<{
               <div className="text-xl text-white/60">Lider: {t.leaderName ?? "—"} · {t.activeCount} aktif · {t.transactingCount}/{t.requiredTransacting} işlem şartı</div>
             </div>
             <div className={`rounded-full px-5 py-2 text-xl font-bold ${t.eligible ? "bg-emerald-500/20 text-emerald-300" : "bg-crimson-500/20 text-crimson-400"}`}>{t.eligible ? "ŞARTLAR TAMAM" : "ŞARTLAR EKSİK"}</div>
-            <div className="h-display shrink-0 text-right text-5xl font-bold gold-text">{tlShort(t.revenue)}</div>
+            {show && <div className="h-display shrink-0 text-right text-5xl font-bold gold-text">{tlShort(t.revenue)}</div>}
           </div>
         ))}
       </div>
