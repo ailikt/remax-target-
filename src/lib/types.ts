@@ -1,7 +1,7 @@
 // TARGET LEAGUE — ortak veri modelleri (veritabanı tablolarıyla birebir)
 
-/** admin: tam yetki · viewer: broker, yönetim panelini sadece görüntüler · consultant: danışman */
-export type Role = "admin" | "viewer" | "consultant";
+/** admin: tam yetki · viewer: broker, tüm yönetim panelini görür (rapor indirebilir) · observer: izleyici, yalnızca ana ekranlar, indirme/dışa aktarma yok · consultant: danışman */
+export type Role = "admin" | "viewer" | "observer" | "consultant";
 
 export interface CompetitionRules {
   officeChampion: { minRevenue: number; prize: string };

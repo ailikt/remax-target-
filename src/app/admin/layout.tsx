@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { AppHeader } from "@/components/AppHeader";
-import { requireAdmin } from "@/lib/auth/session";
+import { OBSERVER_ADMIN_PATHS, requireAdmin } from "@/lib/auth/session";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { currentCompetition, listCompetitions } from "@/lib/services/competition";
 import { switchCompetitionAction } from "./actions";
 import { ReadOnlyProvider } from "@/components/ReadOnly";
@@ -24,6 +26,12 @@ const NAV = [
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await requireAdmin();
+  const observer = user.role === "observer";
+  if (observer) {
+    const path = (await headers()).get("x-pathname") ?? "/admin";
+    if (!OBSERVER_ADMIN_PATHS.includes(path.replace(/\/$/, ""))) redirect("/admin");
+  }
+  const nav = observer ? NAV.filter(([href]) => OBSERVER_ADMIN_PATHS.includes(href)) : NAV;
   const comp = await currentCompetition();
   const all = await listCompetitions();
   return (
@@ -39,7 +47,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <button className="btn-ghost btn-sm mt-2 w-full">Değiştir</button>
           </form>
           <nav className="card flex gap-1 overflow-x-auto p-2 lg:flex-col">
-            {NAV.map(([href, label, icon]) => (
+            {nav.map(([href, label, icon]) => (
               <Link key={href} href={href} className="flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-white/80 hover:bg-white/10 hover:text-white">
                 <span>{icon}</span>{label}
               </Link>
@@ -47,6 +55,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </nav>
         </aside>
         <main className="min-w-0 space-y-6">
+          {observer && (
+            <div className="rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-sm text-white/70">👁 <b>İzleyici görünümü.</b> Ana ekranları görebilirsiniz; değişiklik yapılamaz, veri indirilemez. Bu ekrandaki bilgiler gizlidir.</div>
+          )}
           {user.role === "viewer" && (
             <div className="rounded-xl border border-royal-500/40 bg-royal-500/10 px-4 py-3 text-sm text-royal-400">👁 <b>Salt okunur görünüm (Broker).</b> Tüm verileri ve raporları görebilirsiniz; değişiklik yapılamaz.</div>
           )}

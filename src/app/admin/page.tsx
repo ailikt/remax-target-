@@ -5,9 +5,11 @@ import { transactionEligibility } from "@/lib/engine/engine";
 import { dateTimeTr, tl } from "@/lib/format";
 import { currentCompetition, getStandings, latestSnapshots } from "@/lib/services/competition";
 import { getStore } from "@/lib/data";
+import { getSessionUser } from "@/lib/auth/session";
 
 export default async function AdminHome() {
   const comp = (await currentCompetition())!;
+  const observer = (await getSessionUser())?.role === "observer";
   const { ds, st } = await getStandings(comp.id);
   const period = { start: comp.start_date, end: comp.end_date };
   const unverifiedActive = ds.participations.filter((p) => p.active_status === "active" && !p.active_verified).length;
@@ -39,11 +41,11 @@ export default async function AdminHome() {
           <h1 className="h-display text-3xl font-bold">{comp.name}</h1>
           <div className="mt-1"><PhaseBadge phase={st.phase} /></div>
         </div>
-        <div className="flex flex-wrap gap-2">
+        {!observer && <div className="flex flex-wrap gap-2">
           <Link href="/admin/islemler" className="btn-gold">+ İşlem ekle</Link>
           <Link href="/admin/aktarim" className="btn-ghost">Excel aktar</Link>
           <Link href="/admin/yayin" className="btn-ghost">Haftalık yayın</Link>
-        </div>
+        </div>}
       </div>
 
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -82,12 +84,12 @@ export default async function AdminHome() {
         </div>
       </section>
 
-      <section className="card p-5">
+      {!observer && <section className="card p-5">
         <SectionTitle kicker="Denetim" title="Son değişiklikler" right={<Link href="/admin/kayitlar" className="btn-ghost btn-sm">Tümü →</Link>} />
         <ul className="divide-y divide-white/5 text-sm">
           {audits.map((a) => <li key={a.id} className="flex justify-between gap-3 py-2"><span><b>{a.actor_name}</b> · <code className="text-gold-300">{a.action}</code></span><span className="text-white/50">{dateTimeTr(a.at)}</span></li>)}
         </ul>
-      </section>
+      </section>}
     </>
   );
 }

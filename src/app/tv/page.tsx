@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { Crest } from "@/components/Brand";
 import { Countdown } from "@/components/Countdown";
 import { Avatar, tone } from "@/components/ui";
-import { getSessionUser, isStaff } from "@/lib/auth/session";
+import { canViewAdmin, getSessionUser } from "@/lib/auth/session";
 import type { CategoryResult, ConsultantStanding, StandingsResult } from "@/lib/engine/types";
 import { dateTr, tl, tlShort } from "@/lib/format";
 import { currentCompetition, getStandings } from "@/lib/services/competition";
@@ -86,7 +86,7 @@ export default async function TvPage({ searchParams }: { searchParams: Promise<{
   const user = await getSessionUser();
   if (!keyOk && !user) redirect("/giris");
   // Ofis TV'sinde ciro rakamları GİZLİDİR. Yalnızca giriş yapmış yönetim, ?ciro=1 ile açıkça isterse gösterilir.
-  const show = sp.ciro === "1" && isStaff(user);
+  const show = sp.ciro === "1" && canViewAdmin(user);
   const comp = await currentCompetition();
   if (!comp) return <div className="p-10">Aktif yarışma yok</div>;
   const { ds, st } = await getStandings(comp.id);

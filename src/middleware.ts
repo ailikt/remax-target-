@@ -5,7 +5,9 @@ import { supabasePublicKey } from "./lib/config";
 const PROTECTED = ["/admin", "/panel", "/siralama", "/sifre"];
 
 export async function middleware(req: NextRequest) {
-  let res = NextResponse.next({ request: req });
+  // Sunucu bileşenlerinin mevcut yolu bilmesi için (rol bazlı sayfa kısıtı)
+  const withPath = () => { const h = new Headers(req.headers); h.set("x-pathname", req.nextUrl.pathname); return h; };
+  let res = NextResponse.next({ request: { headers: withPath() } });
   const supa = process.env.DATA_MODE !== "demo" && process.env.NEXT_PUBLIC_SUPABASE_URL && supabasePublicKey();
   let authed = false;
   if (supa) {
@@ -14,7 +16,7 @@ export async function middleware(req: NextRequest) {
         getAll: () => req.cookies.getAll(),
         setAll: (list) => {
           list.forEach(({ name, value }) => req.cookies.set(name, value));
-          res = NextResponse.next({ request: req });
+          res = NextResponse.next({ request: { headers: withPath() } });
           list.forEach(({ name, value, options }) => res.cookies.set(name, value, options));
         },
       },

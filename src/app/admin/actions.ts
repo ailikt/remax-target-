@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { assertAdmin, getSessionUser, isStaff } from "@/lib/auth/session";
+import { assertAdmin, canViewAdmin, getSessionUser } from "@/lib/auth/session";
 import * as A from "@/lib/services/admin";
 import { createCompetition, currentCompetition } from "@/lib/services/competition";
 import { applyBatch, cancelBatch, createPreviewBatch, previewConsultants, previewTotals, previewTransactions } from "@/lib/services/imports";
@@ -68,9 +68,10 @@ export async function verifyActivityAction(_: ActionState, fd: FormData) {
 }
 export async function staffAccountAction(_: ActionState, fd: FormData) {
   return run(async (actor) => {
-    const role = str(fd, "role") === "admin" ? "admin" : "viewer";
+    const r = str(fd, "role");
+    const role = r === "admin" ? "admin" : r === "observer" ? "observer" : "viewer";
     const login = await A.saveStaffAccount(actor, { name: str(fd, "name"), identifier: str(fd, "login"), password: str(fd, "password"), role });
-    return `${role === "admin" ? "Yönetici" : "Broker (salt okunur)"} hesabı hazır. Kullanıcı adı: ${login}. İlk girişte kendi şifresini belirleyecek.`;
+    return `${role === "admin" ? "Yönetici" : role === "observer" ? "İzleyici" : "Broker (salt okunur)"} hesabı hazır. Kullanıcı adı: ${login}. İlk girişte kendi şifresini belirleyecek.`;
   });
 }
 export async function verifyActivityBulkAction(_: ActionState, fd: FormData) {
@@ -238,7 +239,7 @@ export async function createCompetitionAction(_: ActionState, fd: FormData) {
 }
 export async function switchCompetitionAction(fd: FormData) {
   const u = await getSessionUser();
-  if (!isStaff(u)) throw new Error("Yetkisiz");
+  if (!canViewAdmin(u)) throw new Error("Yetkisiz");
   (await cookies()).set("tl_comp", str(fd, "id"), { path: "/", httpOnly: true, sameSite: "lax" });
   revalidatePath("/", "layout");
 }

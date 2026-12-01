@@ -66,12 +66,17 @@ export async function requireUser(opts?: { allowMustChange?: boolean }): Promise
   return u;
 }
 
+/** Tüm yönetim verisini görebilen ve rapor/belge indirebilenler */
 export const isStaff = (u: Pick<SessionUser, "role"> | null | undefined) => u?.role === "admin" || u?.role === "viewer";
+/** Yönetim paneline girebilenler (izleyici dahil; izleyici yalnızca ana ekranları görür) */
+export const canViewAdmin = (u: Pick<SessionUser, "role"> | null | undefined) => isStaff(u) || u?.role === "observer";
+/** İzleyicinin girebileceği yönetim sayfaları */
+export const OBSERVER_ADMIN_PATHS = ["/admin", "/admin/takimlar"];
 
 /** Yönetim paneline giriş: yönetici veya broker (salt okunur) */
 export async function requireAdmin(): Promise<SessionUser> {
   const u = await requireUser();
-  if (!isStaff(u)) redirect("/panel");
+  if (!canViewAdmin(u)) redirect("/panel");
   return u;
 }
 

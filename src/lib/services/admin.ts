@@ -120,10 +120,10 @@ export async function verifyActivity(actor: Actor, participationId: string, veri
  * mustChange: ilk girişte danışman kendi şifresini belirlemek zorunda.
  */
 /** Yönetim kullanıcısı: "admin" (tam yetki) veya "viewer" (broker, salt okunur) */
-export async function saveStaffAccount(actor: Actor, input: { name: string; identifier: string; password: string; role: "admin" | "viewer" }) {
+export async function saveStaffAccount(actor: Actor, input: { name: string; identifier: string; password: string; role: "admin" | "viewer" | "observer" }) {
   const s = getStore();
   if (!input.name.trim()) fail("Ad soyad zorunlu");
-  if (!["admin", "viewer"].includes(input.role)) fail("Geçersiz rol");
+  if (!["admin", "viewer", "observer"].includes(input.role)) fail("Geçersiz rol");
   if (input.password.length < 8) fail("Yönetim hesabı şifresi en az 8 karakter olmalı");
   const email = loginEmail(input.identifier || input.name);
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.startsWith("@")) fail("Geçerli bir kullanıcı adı veya e-posta girin");
