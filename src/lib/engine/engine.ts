@@ -198,6 +198,7 @@ export function computeStandings(ds: Dataset, today: string): StandingsResult {
       refCount++;
     }
 
+    const pf = (ds.portfolio ?? []).filter((x) => x.consultant_id === p.consultant_id).sort((a, b) => (a.as_of_date + a.created_at < b.as_of_date + b.created_at ? 1 : -1))[0] ?? null;
     const league = p.league_id ? leagueById.get(p.league_id) ?? null : null;
     if (!league) warnings.push(`${person.full_name}: resmi lig ataması yok.`);
     const team = p.team_id ? teamById.get(p.team_id) ?? null : null;
@@ -220,6 +221,9 @@ export function computeStandings(ds: Dataset, today: string): StandingsResult {
       leagueRank: null,
       teamRank: null,
       referralCount: refCount,
+      activeListings: pf ? pf.active_listings : null,
+      newListings: pf ? pf.new_listings : null,
+      portfolioAsOf: pf ? pf.as_of_date : null,
       activeStatus: p.active_status,
       activeVerified: p.active_verified,
       prizeEligible: p.prize_eligible,

@@ -28,6 +28,9 @@ export interface ConsultantInput {
   prize_eligible: boolean;
   ineligible_reason?: string | null;
   league_correction_reason?: string | null;
+  /** undefined = değiştirme; null = temizle */
+  birth_date?: string | null;
+  join_date?: string | null;
 }
 
 export async function saveConsultant(actor: Actor, competitionId: string, input: ConsultantInput) {
@@ -48,7 +51,10 @@ export async function saveConsultant(actor: Actor, competitionId: string, input:
   const started = todayIso() >= comp.start_date;
 
   if (!input.id) {
-    const c: Consultant = { id: uid(), code, full_name: input.full_name.trim(), email: input.email?.trim().toLowerCase() || null, phone: input.phone || null, photo_url: null, created_at: now() };
+    const c: Consultant = {
+      id: uid(), code, full_name: input.full_name.trim(), email: input.email?.trim().toLowerCase() || null, phone: input.phone || null, photo_url: null, created_at: now(),
+      ...(input.birth_date !== undefined ? { birth_date: input.birth_date } : {}), ...(input.join_date !== undefined ? { join_date: input.join_date } : {}),
+    };
     await s.insert("consultants", [c]);
     const p: Participation = {
       id: uid(), competition_id: competitionId, consultant_id: c.id, league_id: input.league_id, team_id: input.team_id, active_status: input.active_status,
@@ -60,7 +66,10 @@ export async function saveConsultant(actor: Actor, competitionId: string, input:
   }
 
   const before = (await s.get("consultants", input.id)) ?? fail("Danışman bulunamadı");
-  const after = await s.update("consultants", input.id, { code, full_name: input.full_name.trim(), email: input.email?.trim().toLowerCase() || null, phone: input.phone || null });
+  const after = await s.update("consultants", input.id, {
+    code, full_name: input.full_name.trim(), email: input.email?.trim().toLowerCase() || null, phone: input.phone || null,
+    ...(input.birth_date !== undefined ? { birth_date: input.birth_date } : {}), ...(input.join_date !== undefined ? { join_date: input.join_date } : {}),
+  });
   let [part] = await s.list("participations", { competition_id: competitionId, consultant_id: input.id });
   const partBefore = part ? { ...part } : null;
   if (!part) {
@@ -119,6 +128,16 @@ export async function verifyActivity(actor: Actor, participationId: string, veri
  * Danışman hesabı: e-posta VEYA kullanıcı adı (ör. "alifaruk") ile.
  * mustChange: ilk girişte danışman kendi şifresini belirlemek zorunda.
  */
+/** Portföy durumu: aktif ilan + dönem içi toplam yeni portföy (toplam yazılır, artış değil) */
+export async function savePortfolio(actor: Actor, competitionId: string, input: { consultant_id: string; active_listings: number; new_listings: number; as_of_date: string }) {
+  if (!Number.isInteger(input.active_listings) || input.active_listings < 0) fail("Aktif ilan sayısı tam sayı olmalı");
+  if (!Number.isInteger(input.new_listings) || input.new_listings < 0) fail("Yeni portföy sayısı tam sayı olmalı");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.as_of_date)) fail("Geçerli bir tarih girin");
+  const row = { id: uid(), competition_id: competitionId, ...input, source: "manual" as const, created_by: actor.id, created_at: now() };
+  await getStore().insert("portfolio_counts", [row]);
+  await audit(actor, "portfolio.manual", "portfolio", row.id, null, row, competitionId);
+}
+
 /** Yönetim kullanıcısı: "admin" (tam yetki) veya "viewer" (broker, salt okunur) */
 export async function saveStaffAccount(actor: Actor, input: { name: string; identifier: string; password: string; role: "admin" | "viewer" | "observer" }) {
   const s = getStore();

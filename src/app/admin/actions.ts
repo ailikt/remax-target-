@@ -45,6 +45,7 @@ export async function saveConsultantAction(_: ActionState, fd: FormData) {
       active_status: str(fd, "active_status") === "passive" ? "passive" : "active",
       prize_eligible: str(fd, "prize_eligible") !== "no", ineligible_reason: str(fd, "ineligible_reason") || null,
       league_correction_reason: str(fd, "league_correction_reason") || null,
+      birth_date: str(fd, "birth_date") || null, join_date: str(fd, "join_date") || null,
     });
     const photo = fd.get("photo");
     if (photo instanceof File && photo.size > 0) await A.setConsultantPhoto(actor, c.id, photo);
@@ -64,6 +65,12 @@ export async function verifyActivityAction(_: ActionState, fd: FormData) {
     const doc = fd.get("document");
     await A.verifyActivity(actor, str(fd, "participation_id"), str(fd, "verified") === "yes", doc instanceof File ? doc : null);
     return str(fd, "verified") === "yes" ? "Aktiflik belgeyle doğrulandı." : "Aktiflik onayı kaldırıldı.";
+  });
+}
+export async function portfolioAction(_: ActionState, fd: FormData) {
+  return run(async (actor, cid) => {
+    await A.savePortfolio(actor, cid, { consultant_id: str(fd, "consultant_id"), active_listings: Number(str(fd, "active_listings")), new_listings: Number(str(fd, "new_listings")), as_of_date: str(fd, "as_of_date") || todayIso() });
+    return "Portföy durumu kaydedildi.";
   });
 }
 export async function staffAccountAction(_: ActionState, fd: FormData) {

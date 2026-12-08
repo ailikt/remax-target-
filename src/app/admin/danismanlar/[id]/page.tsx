@@ -2,11 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { Avatar, SectionTitle } from "@/components/ui";
-import { todayIso } from "@/lib/config";
 import { getStore } from "@/lib/data";
 import { dateTimeTr, displayLogin, slugUsername, tl } from "@/lib/format";
 import { currentCompetition, getStandings } from "@/lib/services/competition";
-import { accountAction, photoAction, removeParticipationAction, verifyActivityAction } from "../../actions";
+import { accountAction, photoAction, portfolioAction, removeParticipationAction, verifyActivityAction } from "../../actions";
+import { todayIso } from "@/lib/config";
 import { ConsultantForm } from "../ConsultantForm";
 
 export default async function ConsultantDetail({ params }: { params: Promise<{ id: string }> }) {
@@ -74,6 +74,18 @@ export default async function ConsultantDetail({ params }: { params: Promise<{ i
             )}
           </div>
         )}
+
+        <div className="card p-5">
+          <SectionTitle kicker="Portföy" title="Portföy durumu" />
+          <p className="mb-2 text-sm text-white/60">Şu an: <b>{s?.activeListings ?? "—"}</b> aktif ilan, dönem içi <b>{s?.newListings ?? "—"}</b> yeni portföy{s?.portfolioAsOf ? ` (${s.portfolioAsOf})` : ""}. Toplam yazın, artış değil.</p>
+          <ActionForm action={portfolioAction} className="grid gap-2 sm:grid-cols-3" resetOnSuccess>
+            <input type="hidden" name="consultant_id" value={c.id} />
+            <input name="active_listings" type="number" min={0} required placeholder="Aktif ilan" className="input" />
+            <input name="new_listings" type="number" min={0} required placeholder="Yeni portföy (dönem)" className="input" />
+            <input name="as_of_date" type="date" defaultValue={todayIso()} className="input" />
+            <button className="btn-gold sm:col-span-3">Portföyü kaydet</button>
+          </ActionForm>
+        </div>
 
         <div className="card p-5">
           <SectionTitle kicker="Hesap" title="Danışman girişi" />

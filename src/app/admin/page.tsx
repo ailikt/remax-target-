@@ -6,6 +6,8 @@ import { dateTimeTr, tl } from "@/lib/format";
 import { currentCompetition, getStandings, latestSnapshots } from "@/lib/services/competition";
 import { getStore } from "@/lib/data";
 import { getSessionUser } from "@/lib/auth/session";
+import { Celebrations } from "@/components/Celebrations";
+import { todayIso } from "@/lib/config";
 
 export default async function AdminHome() {
   const comp = (await currentCompetition())!;
@@ -68,6 +70,8 @@ export default async function AdminHome() {
           {st.warnings.map((w) => <li key={w} className="rounded-lg bg-gold-500/10 px-3 py-2 text-sm text-gold-200">⚠ {w}</li>)}
         </ul>
       </section>
+
+      <Celebrations consultants={ds.consultants} today={todayIso()} days={7} title="Bu hafta kutlananlar" />
 
       <section>
         <SectionTitle kicker="Canlı" title="Ödül uygunluk durumu" right={<Link href="/siralama" className="btn-ghost btn-sm">Tüm sıralamalar →</Link>} />

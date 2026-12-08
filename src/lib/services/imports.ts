@@ -298,7 +298,28 @@ export async function previewConsultants(competitionId: string, buf: Buffer, fil
       }
     }
 
-    const payload = { id: existing?.id, code, name, email: email ?? existing?.email ?? null, phone: String(r.phone ?? "").trim() || existing?.phone || null, leagueId: league.id, teamName, isLeader, active, totals };
+    // Tarihler (boşsa mevcut korunur) ve portföy (isteğe bağlı)
+    const joinDate = r.joinDate == null || String(r.joinDate).trim() === "" ? undefined : parseDate(r.joinDate);
+    const birthDate = r.birthDate == null || String(r.birthDate).trim() === "" ? undefined : parseDate(r.birthDate);
+    if (joinDate === null) { pr.status = "error"; pr.messages.push("Ofise giriş tarihi geçersiz (GG.AA.YYYY)"); continue; }
+    if (birthDate === null) { pr.status = "error"; pr.messages.push("Doğum tarihi geçersiz (GG.AA.YYYY)"); continue; }
+    const al = r.activeListings == null || String(r.activeListings).trim() === "" ? null : parseInt0(r.activeListings);
+    const nl = r.newListings == null || String(r.newListings).trim() === "" ? null : parseInt0(r.newListings);
+    if ((al !== null && Number.isNaN(al)) || (nl !== null && Number.isNaN(nl))) { pr.status = "error"; pr.messages.push("Portföy sayıları tam sayı olmalı"); continue; }
+    let portfolio: { active: number; fresh: number } | null = null;
+    if (al !== null || nl !== null) {
+      const curPf = existing ? (ds.portfolio ?? []).filter((x) => x.consultant_id === existing!.id).sort((a, b) => (a.as_of_date + a.created_at < b.as_of_date + b.created_at ? 1 : -1))[0] : undefined;
+      const na = al ?? curPf?.active_listings ?? 0, nn = nl ?? curPf?.new_listings ?? 0;
+      if (!curPf || curPf.active_listings !== na || curPf.new_listings !== nn) {
+        portfolio = { active: na, fresh: nn };
+        if (!curPf || curPf.active_listings !== na) pr.changes.push({ field: "Aktif ilan", from: curPf?.active_listings ?? null, to: na });
+        if (!curPf || curPf.new_listings !== nn) pr.changes.push({ field: "Yeni portföy", from: curPf?.new_listings ?? null, to: nn });
+      }
+    }
+    if (existing && joinDate && existing.join_date !== joinDate) pr.changes.push({ field: "Ofise giriş", from: existing.join_date ?? null, to: joinDate });
+    if (existing && birthDate && existing.birth_date !== birthDate) pr.changes.push({ field: "Doğum tarihi", from: existing.birth_date ?? null, to: birthDate });
+
+    const payload = { id: existing?.id, code, name, email: email ?? existing?.email ?? null, phone: String(r.phone ?? "").trim() || existing?.phone || null, leagueId: league.id, teamName, isLeader, active, totals, portfolio, joinDate, birthDate };
     if (existing) {
       pr.consultantId = existing.id;
       if (existing.full_name !== name) pr.changes.push({ field: "Ad soyad", from: existing.full_name, to: name });
@@ -336,7 +357,7 @@ async function applyConsultants(actor: Actor, competitionId: string, preview: Im
   const asOf = preview.asOfDate ?? todayIso();
   for (const r of preview.rows) {
     if ((r.status !== "new" && r.status !== "update") || !r.payload) continue;
-    const p = r.payload as { id?: string; code: string; name: string; email: string | null; phone: string | null; leagueId: string; teamName: string | null; isLeader: boolean; active: "active" | "passive"; totals: { revenue: number; txCount: number; refs: number | null } | null };
+    const p = r.payload as { id?: string; code: string; name: string; email: string | null; phone: string | null; leagueId: string; teamName: string | null; isLeader: boolean; active: "active" | "passive"; totals: { revenue: number; txCount: number; refs: number | null } | null; portfolio?: { active: number; fresh: number } | null; joinDate?: string; birthDate?: string };
     const tid = p.teamName ? await teamId(p.teamName) : null;
     let prize = true;
     let reason: string | null = null;
@@ -347,7 +368,14 @@ async function applyConsultants(actor: Actor, competitionId: string, preview: Im
     const c = await saveConsultant(actor, competitionId, {
       id: p.id, code: p.code, full_name: p.name, email: p.email, phone: p.phone, league_id: p.leagueId, team_id: tid,
       active_status: p.active, prize_eligible: prize, ineligible_reason: reason,
+      ...(p.joinDate ? { join_date: p.joinDate } : {}), ...(p.birthDate ? { birth_date: p.birthDate } : {}),
     });
+    if (p.portfolio) {
+      await s.insert("portfolio_counts", [{
+        id: crypto.randomUUID(), competition_id: competitionId, consultant_id: c.id, as_of_date: asOf, active_listings: p.portfolio.active,
+        new_listings: p.portfolio.fresh, source: "import", created_by: actor.id, created_at: new Date().toISOString(),
+      }]);
+    }
     if (p.totals) {
       for (const old of await s.list("revenue_totals", { competition_id: competitionId, consultant_id: c.id })) if (!old.superseded) await s.update("revenue_totals", old.id, { superseded: true });
       await s.insert("revenue_totals", [{

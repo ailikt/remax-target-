@@ -52,6 +52,10 @@ export interface ConsultantStanding {
   leagueRank: number | null;
   teamRank: number | null;
   referralCount: number;
+  /** Portföy: son kayıt itibarıyla aktif ilan ve dönem içi yeni portföy (kayıt yoksa null) */
+  activeListings: number | null;
+  newListings: number | null;
+  portfolioAsOf: string | null;
   activeStatus: "active" | "passive";
   activeVerified: boolean;
   prizeEligible: boolean;

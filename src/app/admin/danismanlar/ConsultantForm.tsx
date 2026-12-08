@@ -10,6 +10,8 @@ export function ConsultantForm({ c, p, leagues, teams, leagueLocked }: { c?: Con
       <div><label className="label">Ad soyad *</label><input name="full_name" required defaultValue={c?.full_name} className="input" /></div>
       <div><label className="label">E-posta</label><input name="email" type="email" defaultValue={c?.email ?? ""} className="input" /></div>
       <div><label className="label">Telefon</label><input name="phone" defaultValue={c?.phone ?? ""} className="input" /></div>
+      <div><label className="label">Doğum tarihi</label><input name="birth_date" type="date" defaultValue={c?.birth_date ?? ""} className="input" /></div>
+      <div><label className="label">Ofise giriş tarihi</label><input name="join_date" type="date" defaultValue={c?.join_date ?? ""} className="input" /></div>
       <div>
         <label className="label">Resmi lig {leagueLocked && "🔒"}</label>
         <select name="league_id" defaultValue={p?.league_id ?? ""} className="input">

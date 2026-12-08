@@ -13,6 +13,7 @@
     "demo:reset": "tsx scripts/reset-demo.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.18.0",
     "@fontsource/inter": "^5.2.8",
     "@fontsource/oswald": "^5.2.8",
     "@supabase/ssr": "^0.12.7",

@@ -11,6 +11,8 @@ create table if not exists public.consultants (
   email text,
   phone text,
   photo_url text,
+  birth_date date,
+  join_date date,
   created_at timestamptz not null default now()
 );
 create unique index if not exists consultants_code_uq on public.consultants (upper(code));
@@ -186,12 +188,25 @@ create table if not exists public.access_log (
   user_id text not null,
   user_name text not null,
   role text not null,
-  event text not null check (event in ('login','view')),
+  event text not null check (event in ('login','view','ai')),
   path text,
   at timestamptz not null default now()
 );
 create index if not exists access_log_at_idx on public.access_log (at desc);
 create index if not exists access_log_user_idx on public.access_log (user_id, at desc);
+
+create table if not exists public.portfolio_counts (
+  id uuid primary key default gen_random_uuid(),
+  competition_id uuid not null references public.competitions(id) on delete cascade,
+  consultant_id uuid not null references public.consultants(id) on delete cascade,
+  as_of_date date not null,
+  active_listings int not null check (active_listings >= 0),
+  new_listings int not null check (new_listings >= 0),
+  source text not null check (source in ('manual','import')),
+  created_by text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists portfolio_counts_idx on public.portfolio_counts (competition_id, consultant_id, as_of_date desc);
 
 create table if not exists public.app_meta (key text primary key, value bigint not null default 0);
 insert into public.app_meta (key, value) values ('data_version', 1) on conflict do nothing;
@@ -220,7 +235,7 @@ $$;
 do $$
 declare t text;
 begin
-  foreach t in array array['consultants','profiles','competitions','leagues','teams','participations','transactions','revenue_totals','referrals','decisions','ranking_snapshots','import_batches','audit_log','access_log','app_meta']
+  foreach t in array array['consultants','profiles','competitions','leagues','teams','participations','transactions','revenue_totals','referrals','decisions','ranking_snapshots','import_batches','audit_log','access_log','portfolio_counts','app_meta']
   loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists admin_all on public.%I', t);

@@ -39,6 +39,10 @@ export const CONSULTANT_COLUMNS = [
   { key: "revenue", header: "Toplam Sezon Cirosu", width: 20 },
   { key: "txCount", header: "Tamamlanmış İşlem Sayısı", width: 22 },
   { key: "referrals", header: "Onaylı Referans Sayısı", width: 20 },
+  { key: "activeListings", header: "Aktif İlan Sayısı", width: 16 },
+  { key: "newListings", header: "Yeni Portföy Sayısı", width: 18 },
+  { key: "joinDate", header: "Ofise Giriş Tarihi", width: 16 },
+  { key: "birthDate", header: "Doğum Tarihi", width: 14 },
 ] as const;
 
 /** Aktarımda ek olarak tanınan sütunlar (şablonda yok): ayrı "Ad" + "Soyad" sütunları */
@@ -68,6 +72,10 @@ const ALIASES: Record<string, string[]> = {
   email: ["eposta", "email", "mail", "epostaadresi"],
   phone: ["telefon", "tel", "gsm", "cep", "ceptelefonu"],
   leader: ["takimlideri", "lider", "liderlik"],
+  activeListings: ["aktifilansayisi", "aktifilan", "ilansayisi", "aktifportfoy", "aktifportfoysayisi"],
+  newListings: ["yeniportfoysayisi", "yeniportfoy", "yeniilan", "yeniilansayisi"],
+  joinDate: ["ofisegiristarihi", "giristarihi", "ofisegiris", "katilimtarihi", "iseBaslama".toLowerCase(), "isebaslamatarihi"],
+  birthDate: ["dogumtarihi", "dogum", "dogumgunu"],
 };
 
 function mapHeaders(headers: string[], keys: readonly { key: string; header: string }[]) {

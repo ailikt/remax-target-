@@ -18,6 +18,7 @@ const TABS = [
   ["lig", "Lig Sıralamaları"],
   ["takim", "Takımlar"],
   ["referans", "Referanslar"],
+  ["portfoy", "Portföy"],
 ] as const;
 
 export default async function RankingPage({ searchParams }: { searchParams: Promise<{ sekme?: string; q?: string; lig?: string; takim?: string; hafta?: string }> }) {
@@ -110,6 +111,29 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
             {st.teams.filter((t) => !sp.takim || t.teamId === sp.takim).map((t) => (
               <TeamCard key={t.teamId} t={t} minRevenue={comp.rules.team.minRevenue} minActive={comp.rules.team.minActiveMembers} ratio={comp.rules.team.minTransactingRatio} highlight={st.teamCategory.winnerId === t.teamId} />
             ))}
+          </div>
+        )}
+
+        {tab === "portfoy" && (
+          <div className="card p-4">
+            <SectionTitle kicker="Aktif ilan ve dönem içi yeni portföy" title="Portföy sıralaması" />
+            <div className="overflow-x-auto">
+              <table className="table">
+                <thead><tr><th className="w-12">Sıra</th><th>Danışman</th><th className="hidden sm:table-cell">Lig</th><th className="hidden md:table-cell">Takım</th><th className="text-right">Aktif ilan</th><th className="text-right">Yeni portföy</th></tr></thead>
+                <tbody>
+                  {filtered.filter((c) => c.activeListings != null || c.newListings != null)
+                    .sort((a, b) => (b.activeListings ?? 0) - (a.activeListings ?? 0) || (b.newListings ?? 0) - (a.newListings ?? 0) || a.name.localeCompare(b.name, "tr"))
+                    .map((c, i) => (
+                      <tr key={c.consultantId} className={c.consultantId === me ? "bg-gold-500/10" : ""}>
+                        <td className="font-display font-bold">{i + 1}</td><td className="font-semibold">{c.name}</td>
+                        <td className="hidden text-white/70 sm:table-cell">{c.leagueName ?? "—"}</td><td className="hidden text-white/70 md:table-cell">{c.teamName ?? "—"}</td>
+                        <td className="text-right font-semibold tabular-nums text-gold-200">{c.activeListings ?? "—"}</td><td className="text-right tabular-nums">{c.newListings ?? "—"}</td>
+                      </tr>
+                    ))}
+                  {filtered.every((c) => c.activeListings == null && c.newListings == null) && <tr><td colSpan={6} className="py-6 text-center text-white/40">Henüz portföy verisi girilmedi</td></tr>}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
 

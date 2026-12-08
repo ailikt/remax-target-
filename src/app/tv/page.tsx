@@ -7,6 +7,8 @@ import type { CategoryResult, ConsultantStanding, StandingsResult } from "@/lib/
 import { dateTr, tl, tlShort } from "@/lib/format";
 import { currentCompetition, getStandings } from "@/lib/services/competition";
 import { TvStage } from "./TvStage";
+import { celebrationLabel, upcomingCelebrations, whenLabel } from "@/lib/celebrations";
+import { todayIso } from "@/lib/config";
 import { logAccess } from "@/lib/services/access";
 
 export const dynamic = "force-dynamic";
@@ -136,6 +138,25 @@ export default async function TvPage({ searchParams }: { searchParams: Promise<{
       <div className="mt-10 text-2xl text-white/50">Sezon: {dateTr(comp.start_date)} – {dateTr(comp.end_date)} · Veriler yönetim onaylıdır.</div>
     </Frame>,
   ];
-  void ds;
+  // Kutlamalar slaytı: önümüzdeki 7 günde doğum günü / ofis yıldönümü varsa
+  const cel = upcomingCelebrations(ds.consultants, todayIso(), 7);
+  if (cel.length) {
+    slides.splice(1, 0,
+      <Frame key="kutlama" kicker="RE/MAX Target ailesi" title="Bu Hafta Kutluyoruz" accent="gold" endDate={end}>
+        <div className="grid grid-cols-2 gap-6">
+          {cel.slice(0, 8).map((c) => (
+            <div key={c.consultantId + c.kind} className={`flex items-center gap-6 rounded-2xl border px-8 py-6 ${c.daysUntil === 0 ? "border-gold-500 bg-gold-500/10" : "border-white/10 bg-white/[.04]"}`}>
+              <div className="text-6xl">{c.kind === "birthday" ? "🎂" : "🎉"}</div>
+              <Avatar name={c.name} url={c.photoUrl} size={88} />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-4xl font-bold">{c.name}</div>
+                <div className="text-2xl text-gold-300">{celebrationLabel(c)} · {whenLabel(c.daysUntil)}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </Frame>,
+    );
+  }
   return <TvStage slides={slides} seconds={Number(sp.sure) || 12} versionKey={keyOk ? sp.key : undefined} />;
 }

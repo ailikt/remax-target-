@@ -56,6 +56,23 @@ export interface Consultant {
   phone: string | null;
   photo_url: string | null;
   created_at: string;
+  /** Doğum tarihi (YYYY-MM-DD) — yalnızca gün/ay gösterilir, yaş gösterilmez */
+  birth_date?: string | null;
+  /** Ofise katılım tarihi (YYYY-MM-DD) */
+  join_date?: string | null;
+}
+
+/** Portföy durumu: belirli bir tarih itibarıyla aktif ilan ve yarışma dönemindeki toplam yeni portföy */
+export interface PortfolioCount {
+  id: string;
+  competition_id: string;
+  consultant_id: string;
+  as_of_date: string;
+  active_listings: number;
+  new_listings: number;
+  source: "manual" | "import";
+  created_by: string;
+  created_at: string;
 }
 
 export type ActiveStatus = "active" | "passive";
@@ -199,7 +216,7 @@ export interface AccessEntry {
   user_id: string;
   user_name: string;
   role: string;
-  event: "login" | "view";
+  event: "login" | "view" | "ai";
   path: string | null;
   at: string;
 }
@@ -224,4 +241,5 @@ export interface Dataset {
   totals: RevenueTotal[];
   referrals: Referral[];
   decisions: Decision[];
+  portfolio?: PortfolioCount[];
 }

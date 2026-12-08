@@ -9,6 +9,11 @@ import { TX_STATUS_LABELS } from "@/lib/defaults";
 import { deltaVsSnapshot, transactionEligibility } from "@/lib/engine/engine";
 import { dateTr, pct, tl } from "@/lib/format";
 import { currentCompetition, getStandings, latestSnapshots } from "@/lib/services/competition";
+import { Celebrations } from "@/components/Celebrations";
+import { AssistantChat } from "@/components/AssistantChat";
+import { upcomingCelebrations } from "@/lib/celebrations";
+import { todayIso } from "@/lib/config";
+import { assistantEnabled } from "@/lib/services/assistant";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +67,20 @@ export default async function PanelPage({ searchParams }: { searchParams: Promis
           </form>
         )}
 
+        {/* Kişisel kutlama (bugün) */}
+        {(() => {
+          const mine = upcomingCelebrations(ds.consultants.filter((c) => c.id === me.consultantId), todayIso(), 0);
+          return mine.map((c) => (
+            <section key={c.kind} className="card-gold flex items-center gap-4 p-5">
+              <div className="text-5xl">{c.kind === "birthday" ? "🎂" : "🎉"}</div>
+              <div>
+                <div className="h-display text-2xl font-bold gold-text">{c.kind === "birthday" ? `İyi ki doğdunuz, ${me.name.split(" ")[0]}!` : `Ofisimizde ${c.years}. yılınız kutlu olsun!`}</div>
+                <div className="text-sm text-white/60">RE/MAX Target ailesi olarak {c.kind === "birthday" ? "yeni yaşınızda" : "birlikte nice yıllara"} başarılar dileriz.</div>
+              </div>
+            </section>
+          ));
+        })()}
+
         {/* HERO */}
         <section className="card-gold relative overflow-hidden p-6">
           <div className={`pointer-events-none absolute -left-20 -top-20 h-72 w-72 rounded-full ${lt.bg} blur-3xl`} />
@@ -106,6 +125,16 @@ export default async function PanelPage({ searchParams }: { searchParams: Promis
           ))}
         </section>
 
+        {/* Portföy */}
+        <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <div className="card p-4"><div className="text-[11px] font-semibold uppercase tracking-wider text-white/50">Aktif ilan</div><div className="mt-1 font-display text-2xl font-bold">{me.activeListings ?? "—"}</div><div className="text-xs text-white/40">{me.portfolioAsOf ? `${dateTr(me.portfolioAsOf)} itibarıyla` : "Henüz girilmedi"}</div></div>
+          <div className="card p-4"><div className="text-[11px] font-semibold uppercase tracking-wider text-white/50">Yeni portföy (dönem)</div><div className="mt-1 font-display text-2xl font-bold">{me.newListings ?? "—"}</div><div className="text-xs text-white/40">Yarışma döneminde eklenen</div></div>
+          <div className="card col-span-2 p-4"><div className="text-[11px] font-semibold uppercase tracking-wider text-white/50">Portföy sıralaması</div><div className="mt-1 font-display text-2xl font-bold">{me.activeListings == null ? "—" : `#${1 + st.consultants.filter((c) => (c.activeListings ?? -1) > (me.activeListings ?? -1)).length}`}</div><div className="text-xs text-white/40">Aktif ilan sayısına göre ofis içi sıra</div></div>
+        </section>
+
+        {/* Yapay zekâ asistanı */}
+        <AssistantChat enabled={assistantEnabled()} firstName={me.name.split(" ")[0]} consultantId={user.role === "consultant" ? undefined : me.consultantId} />
+
         {/* Ödül durumu */}
         <section className="grid gap-4 lg:grid-cols-3">
           <div className="card p-5">
@@ -138,6 +167,8 @@ export default async function PanelPage({ searchParams }: { searchParams: Promis
             <p className="mt-1 text-xs text-white/50">Ödül: {rules.referral.prize}</p>
           </div>
         </section>
+
+        <Celebrations consultants={ds.consultants} today={todayIso()} days={14} />
 
         {/* Takım */}
         {team && (
