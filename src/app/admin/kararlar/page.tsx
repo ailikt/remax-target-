@@ -39,7 +39,7 @@ export default async function DecisionsPage() {
       </div>
       <div className="card p-5">
         <SectionTitle kicker="Geçmiş" title="Kararlar" />
-        <table className="table">
+<div className="overflow-x-auto">        <table className="table">
           <thead><tr><th>Kategori</th><th>Kazanan</th><th>Gerekçe</th><th>Karar veren</th><th>Durum</th><th></th></tr></thead>
           <tbody>
             {history.map((d) => (
@@ -51,7 +51,7 @@ export default async function DecisionsPage() {
             ))}
             {history.length === 0 && <tr><td colSpan={6} className="py-4 text-center text-white/40">Kayıt yok</td></tr>}
           </tbody>
-        </table>
+        </table></div>
       </div>
     </>
   );

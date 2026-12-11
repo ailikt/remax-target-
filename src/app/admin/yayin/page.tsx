@@ -24,7 +24,7 @@ export default async function PublishPage() {
       </div>
       <div className="card p-5">
         <SectionTitle kicker="Arşiv" title="Geçmiş haftaların sıralamaları" />
-        <table className="table">
+<div className="overflow-x-auto">        <table className="table">
           <thead><tr><th>Hafta</th><th>Yayın</th><th>Yayınlayan</th><th>Durum</th><th>Lider</th><th></th></tr></thead>
           <tbody>
             {snaps.map((s) => (
@@ -42,7 +42,7 @@ export default async function PublishPage() {
             ))}
             {snaps.length === 0 && <tr><td colSpan={6} className="py-4 text-center text-white/40">Henüz yayın yok</td></tr>}
           </tbody>
-        </table>
+        </table></div>
       </div>
     </>
   );

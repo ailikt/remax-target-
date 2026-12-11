@@ -38,8 +38,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <>
       <AppHeader user={user} competitionName={comp?.name} />
-      <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 lg:grid-cols-[230px_1fr]">
-        <aside className="no-print space-y-3">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 py-6 lg:grid-cols-[230px_1fr]">
+        <aside className="no-print min-w-0 space-y-3">
           <form action={switchCompetitionAction} className="card p-3">
             <label className="label">Yarışma</label>
             <select name="id" defaultValue={comp?.id} className="input">
@@ -47,7 +47,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             </select>
             <button className="btn-ghost btn-sm mt-2 w-full">Değiştir</button>
           </form>
-          <nav className="card flex gap-1 overflow-x-auto p-2 lg:flex-col">
+          <nav className="card flex min-w-0 max-w-full gap-1 overflow-x-auto p-2 lg:flex-col">
             {nav.map(([href, label, icon]) => (
               <Link key={href} href={href} className="flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-white/80 hover:bg-white/10 hover:text-white">
                 <span>{icon}</span>{label}

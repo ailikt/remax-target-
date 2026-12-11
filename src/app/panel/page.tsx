@@ -205,7 +205,7 @@ export default async function PanelPage({ searchParams }: { searchParams: Promis
                       <td className="font-mono text-xs">{t.external_ref}</td>
                       <td>{dateTr(t.transaction_date)}</td>
                       <td>{TX_STATUS_LABELS[t.status]}</td>
-                      <td className="text-right tabular-nums">{tl(t.amount)}</td>
+                      <td className="whitespace-nowrap text-right tabular-nums">{tl(t.amount)}</td>
                       <td className="text-xs">{el.eligible ? (covered ? <span className="text-white/60">Toplam kaydına dahil</span> : <span className="text-emerald-300">✓ Dahil</span>) : <span className="text-crimson-400">✕ {el.reasons.join(", ")}</span>}</td>
                     </tr>
                   );

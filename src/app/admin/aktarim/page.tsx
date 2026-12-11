@@ -109,7 +109,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
 
       <div className="card p-5">
         <SectionTitle kicker="Geçmiş" title="Aktarımlar" />
-        <table className="table">
+<div className="overflow-x-auto">        <table className="table">
           <thead><tr><th>Dosya</th><th>Tür</th><th>Durum</th><th>Oluşturma</th><th>Uygulama</th><th></th></tr></thead>
           <tbody>
             {history.map((b) => (
@@ -122,7 +122,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
             ))}
             {history.length === 0 && <tr><td colSpan={6} className="py-4 text-center text-white/40">Aktarım yok</td></tr>}
           </tbody>
-        </table>
+        </table></div>
       </div>
     </>
   );

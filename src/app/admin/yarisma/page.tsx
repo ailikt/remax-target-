@@ -108,7 +108,7 @@ export default async function CompetitionPage() {
       </div>
       <div className="card p-5" id="yonetim-kullanicilari">
         <SectionTitle kicker="Erişim" title="Yönetim kullanıcıları" />
-        <table className="table mb-4">
+<div className="overflow-x-auto">        <table className="table mb-4">
           <thead><tr><th>Ad Soyad</th><th>Kullanıcı adı</th><th>Yetki</th></tr></thead>
           <tbody>
             {staff.map((p) => (
@@ -116,7 +116,7 @@ export default async function CompetitionPage() {
                 <td>{p.role === "admin" ? <span className="badge bg-gold-500/15 text-gold-300">Yönetici · tam yetki</span> : p.role === "observer" ? <span className="badge bg-white/10 text-white/70">İzleyici · indirme yok</span> : <span className="badge bg-royal-500/20 text-royal-400">Broker · salt okunur</span>}</td></tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
         <p className="mb-3 text-sm text-white/60"><b>Broker</b>: yönetim panelindeki her şeyi, raporları ve değişiklik kayıtlarını görür; değişiklik yapamaz. <b>İzleyici</b>: yalnızca ana ekranları (Genel Bakış, Takımlar, Sıralamalar, Danışman Görünümü, TV) görür; değişiklik yapamaz, rapor/liste/belge indiremez, kopyalayamaz; ekranında adının yazılı olduğu filigran bulunur. Kullanıcı ilk girişte kendi şifresini belirler.</p>
         <ActionForm action={staffAccountAction} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" resetOnSuccess>
           <div><label className="label">Ad soyad</label><input name="name" required className="input" placeholder="Kaya Kartal" /></div>

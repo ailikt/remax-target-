@@ -52,7 +52,7 @@ export default async function TxPage({ searchParams }: { searchParams: Promise<{
                   <td>{name(t.consultant_id)}</td>
                   <td className="whitespace-nowrap">{dateTr(t.transaction_date)}</td>
                   <td>{TX_STATUS_LABELS[t.status]}<div className="text-[10px] text-white/40">{t.title_deed_transferred ? "Tapu ✓" : "Tapu ✕"} · {t.office_share_collected ? "Pay ✓" : "Pay ✕"} · {t.documents_verified ? "Belge ✓" : "Belge ✕"}</div></td>
-                  <td className="text-right tabular-nums">{tl(t.amount)}</td>
+                  <td className="whitespace-nowrap text-right tabular-nums">{tl(t.amount)}</td>
                   <td className="max-w-[220px] text-xs">
                     {t.voided ? <span className="text-crimson-400">İptal: {t.void_reason}</span>
                       : el.eligible ? (tot && t.transaction_date <= tot.as_of_date ? <span className="text-white/60">Toplam kaydı kapsamında</span> : <span className="text-emerald-300">✓ Dahil</span>)

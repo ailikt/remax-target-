@@ -109,7 +109,7 @@ export default async function AccessPage({ searchParams }: { searchParams: Promi
 
       <section className="card p-5" id="akis">
         <SectionTitle kicker={person ? `${person.display_name} · ${displayLogin(person.email)}` : "Son 60 hareket"} title={person ? "Kişinin hareketleri" : "Son hareketler"} right={person && <Link href="/admin/girisler#akis" className="btn-ghost btn-sm">Herkesi göster</Link>} />
-        <table className="table">
+<div className="overflow-x-auto">        <table className="table">
           <thead><tr><th>Zaman</th><th>Kullanıcı</th><th>Hareket</th><th>Ekran</th></tr></thead>
           <tbody>
             {stream.map((l) => (
@@ -122,7 +122,7 @@ export default async function AccessPage({ searchParams }: { searchParams: Promi
             ))}
             {stream.length === 0 && <tr><td colSpan={4} className="py-4 text-center text-white/40">Henüz kayıt yok</td></tr>}
           </tbody>
-        </table>
+        </table></div>
       </section>
     </>
   );

@@ -78,7 +78,7 @@ export function LeaderboardTable({
                 </td>
                 {show !== "league" && <td className="hidden text-white/70 sm:table-cell">{r.leagueName ?? "—"}</td>}
                 <td className="hidden text-white/70 md:table-cell">{r.teamName ?? "—"}</td>
-                <td className="text-right font-semibold tabular-nums text-gold-200">{tl(r.revenue)}</td>
+                <td className="whitespace-nowrap text-right font-semibold tabular-nums text-gold-200">{tl(r.revenue)}</td>
                 <td className="hidden text-right tabular-nums sm:table-cell">{r.txCount}</td>
                 <td className="hidden lg:table-cell">
                   <Progress value={r.progressPct} bar={r.meetsLeagueMin ? "from-emerald-600 to-emerald-400" : undefined} />
