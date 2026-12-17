@@ -880,7 +880,7 @@ function s8(g, t) {
   g.restore();
   const p = eo(P(t, s.start - .2, LOGO_T - .1));
   const conv = eio(P(t, LOGO_T - .6, LOGO_T + .6));
-  const tgt = [540, 640];
+  const tgt = [540, 520];
   const mkPath = (ph, amp, side) => Array.from({ length: 140 }, (_, i) => { const u = i / 139; const y = lerp(2000, tgt[1], u); const a = amp * (1 - u) * (1 - u * .3); return [540 + side * a * Math.sin(u * Math.PI * 2.6 + ph) + side * 260 * (1 - u) * (1 - u), y]; });
   const pr = mkPath(0, 300, 1), pb = mkPath(.6, 300, -1);
   const fade = 1 - eio(P(t, LOGO_T + .1, LOGO_T + 1.2)) * .93;
@@ -907,26 +907,63 @@ function s8(g, t) {
     const zz = 1 + .025 * P(t, LOGO_T, s.end);
     g.save(); g.translate(540, 900); g.scale(zz, zz); g.translate(-540, -900);
     if (window.LOGO_IMG) {
-      const im = window.LOGO_IMG, w = 760, h = w * im.height / im.width, q = eoE(lq);
-      g.globalAlpha = q; g.drawImage(im, 540 - w / 2, 760 - h / 2 + (1 - q) * 40, w, h); g.globalAlpha = 1;
+      // balon yükselir, ardından yazı maskeyle açılır (logo.png: üst 430 px balon, alt kısım yazı)
+      const im = window.LOGO_IMG, sc = 600 / im.width, top = 330, cut = 440;
+      const bq = eoE(P(t, LOGO_T, LOGO_T + 1.4)), fl = Math.sin((t - LOGO_T) * 1.4) * 6 * bq;
+      g.save(); g.globalAlpha = clamp(bq * 1.5); const bs = .9 + .1 * bq;
+      g.translate(540, top + cut * sc / 2 + (1 - bq) * 140 + fl); g.scale(bs, bs);
+      g.drawImage(im, 0, 0, im.width, cut, -im.width * sc / 2, -cut * sc / 2, im.width * sc, cut * sc); g.restore();
+      const wq = eoE(P(t, LOGO_T + .45, LOGO_T + 1.5));
+      if (wq > 0) {
+        const wy = top + cut * sc, wh = (im.height - cut) * sc;
+        g.save(); g.beginPath(); g.rect(0, wy, W, wh + 4); g.clip(); g.globalAlpha = clamp(wq * 1.3);
+        g.drawImage(im, 0, cut, im.width, im.height - cut, 540 - im.width * sc / 2, wy + (1 - wq) * wh * .8, im.width * sc, wh); g.restore();
+      }
     } else {
       revealLines(g, [[['RE', C.blue], ['/', C.red], ['MAX', C.blue]]], { y: 760, size: 190, weight: 900, t, t0: LOGO_T + .05, dur: 1.1, track: 2 });
       const bq2 = eio(P(t, LOGO_T + .35, LOGO_T + 1.2));
       g.fillStyle = C.red; g.fillRect(540 - 300 * bq2, 800, 300 * bq2, 10); g.fillStyle = C.blue; g.fillRect(540, 800, 300 * bq2, 10);
       revealLines(g, ['TARGET'], { y: 910, size: 78, weight: 300, t, t0: LOGO_T + .5, color: C.ink, track: 34, dur: 1.2 });
     }
-    revealLines(g, ['Kendi işiniz. Güçlü bir ekip. Sürekli gelişim.'], { y: 1060, size: 40, weight: 500, t, t0: LOGO_T + 1.4, color: '#3A4A6E', track: 1 });
+    revealLines(g, ['Kendi işiniz. Güçlü bir ekip. Sürekli gelişim.'], { y: 1085, size: 40, weight: 500, t, t0: LOGO_T + 1.4, color: '#3A4A6E', track: 1 });
     const cq = eback(P(t, LOGO_T + 2.3, LOGO_T + 3.0));
     if (cq > 0) {
-      g.save(); g.translate(540, 1200); g.scale(cq, cq);
+      g.save(); g.translate(540, 1225); g.scale(cq, cq);
       g.shadowColor = 'rgba(220,28,46,.35)'; g.shadowBlur = 40; g.shadowOffsetY = 12; g.fillStyle = C.red; rrect(g, -440, -54, 880, 108, 54); g.fill(); g.shadowColor = 'transparent';
       txt(g, 'Kariyer yolculuğunuzu birlikte planlayalım.', 0, 13, 36, 700, '#fff', 'center', .5);
       g.restore();
-      const sh = P(t, LOGO_T + 3.2, LOGO_T + 4.2); if (sh > 0 && sh < 1) { g.save(); rrect(g, 100, 1146, 880, 108, 54); g.clip(); const gx = lerp(0, W + 200, sh); const sg = g.createLinearGradient(gx - 160, 0, gx, 0); sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(.5, 'rgba(255,255,255,.45)'); sg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sg; g.fillRect(gx - 160, 1140, 160, 120); g.restore(); }
+      const sh = P(t, LOGO_T + 3.2, LOGO_T + 4.2); if (sh > 0 && sh < 1) { g.save(); rrect(g, 100, 1171, 880, 108, 54); g.clip(); const gx = lerp(0, W + 200, sh); const sg = g.createLinearGradient(gx - 160, 0, gx, 0); sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(.5, 'rgba(255,255,255,.45)'); sg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sg; g.fillRect(gx - 160, 1165, 160, 120); g.restore(); }
     }
-    revealLines(g, ['İZMİR'], { y: 1380, size: 30, weight: 600, t, t0: LOGO_T + 3.0, color: '#8592B0', track: 14 });
+    revealLines(g, ['İZMİR'], { y: 1400, size: 30, weight: 600, t, t0: LOGO_T + 3.0, color: '#8592B0', track: 14 });
     g.restore();
   }
+}
+
+
+/* ---------- altyazı ---------- */
+const SUBS = (() => {
+  const out = [];
+  TL.scenes.forEach(sc => sc.lines.forEach(l => {
+    const text = (l.sub || l.text).replace(/Rimeks Targıt/g, 'RE/MAX Target');
+    const words = text.split(' '), chunks = []; let cur = '';
+    words.forEach(w => { if ((cur + ' ' + w).trim().length > 30 && cur) { chunks.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); });
+    if (cur) chunks.push(cur);
+    // çok kısa son parçayı öncekiyle birleştir
+    if (chunks.length > 1 && chunks[chunks.length - 1].length < 9) { const last = chunks.pop(); chunks[chunks.length - 1] += ' ' + last; }
+    const total = chunks.reduce((a, c) => a + c.length, 0); let t = l.start;
+    chunks.forEach(c => { const d = (l.end - l.start) * c.length / total; out.push({ s: t, e: t + d, text: c }); t += d; });
+  }));
+  return out;
+})();
+window.SUBS = SUBS;
+function drawSubs(g, t) {
+  const cur = SUBS.find(s => t >= s.s - .05 && t < s.e + .12); if (!cur) return;
+  const a = clamp((t - cur.s + .05) / .12) * clamp((cur.e + .12 - t) / .12);
+  g.save(); g.font = font(40, 600); g.letterSpacing = '0.5px'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const w = g.measureText(cur.text).width + 56, y = 1640;
+  g.globalAlpha = a * .62; g.fillStyle = '#050C1E'; rrect(g, 540 - w / 2, y - 34, w, 68, 34); g.fill();
+  g.globalAlpha = a; g.fillStyle = '#FFFFFF'; g.fillText(cur.text, 540, y + 2);
+  g.restore();
 }
 
 /* ================= kompozisyon ================= */
@@ -973,6 +1010,7 @@ function render(t) {
   g.save(); g.globalCompositeOperation = 'overlay'; g.globalAlpha = .07; g.drawImage(grains[Math.floor(t * 30) % 4], 0, 0, W, H); g.restore();
   const vg = g.createRadialGradient(540, 960, 600, 540, 960, 1250); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,10,.22)');
   g.fillStyle = vg; g.fillRect(0, 0, W, H);
+  drawSubs(g, t);
   g.restore();
 }
 window.render = render;
@@ -980,6 +1018,6 @@ window.DURATION = TL.duration;
 window.ready = (async () => {
   const ws = [200, 300, 400, 500, 600, 700, 800, 900];
   await Promise.all(ws.map(w => document.fonts.load(`${w} 40px IDisp`, 'ĞÜŞİÖÇğüşıöç')));
-  await new Promise(r => { const im = new Image(); im.onload = () => { window.LOGO_IMG = im; r(); }; im.onerror = () => r(); im.src = 'logo.png'; });
+  await new Promise(r => { const im = new Image(); im.onload = () => { window.LOGO_IMG = im; r(); }; im.onerror = () => r(); if (!window.LOGO_DATA) return r(); im.src = window.LOGO_DATA; });
   render(0); return true;
 })();
