@@ -266,7 +266,7 @@ const stars = (() => { const r = rng(5); return Array.from({ length: 140 }, () =
 
 /* ================= SAHNE 1 – Güçlü başlangıç ================= */
 function s1(g, t) {
-  const pB = eio(P(t, 2.9, 3.9));
+  const L1 = L('s1', 1).start, pB = eio(P(t, L1 - .7, L1 + .3));
   if (pB < 1) cityScene(g, t, pB);
   if (pB > 0) { const b = sub(1); b.clearRect(0, 0, W, H); lobby(b, t); g.save(); g.globalAlpha = pB; g.drawImage(b.canvas, 0, 0); g.restore(); }
 }
@@ -300,7 +300,7 @@ function cityScene(g, t, z) {
   g.fillStyle = `rgba(255,255,255,${z * z * .6})`; g.fillRect(0, 0, W, H);
 }
 function lobby(g, t) {
-  const op = eio(P(t, 3.4, 5.5));
+  const L1 = L('s1', 1).start, op = eio(P(t, L1 - .2, L1 + 1.9));
   const dx0 = 330, dx1 = 750, dT = 600, dB = 1260, dw = dx1 - dx0;
   g.fillStyle = vGrad(g, [[0, '#091430'], [1, '#050B1C']]); g.fillRect(0, 0, W, H);
   // duvar panelleri
@@ -339,7 +339,7 @@ function lobby(g, t) {
   g.strokeStyle = '#18264A'; g.lineWidth = 22; g.strokeRect(dx0 - 11, dT - 11, dw + 22, dB - dT + 11);
   g.strokeStyle = 'rgba(170,200,255,.35)'; g.lineWidth = 2; g.strokeRect(dx0 - 22, dT - 22, dw + 44, dB - dT + 22);
   // yürüyen figürler
-  const d = P(t, 2.9, 9.2), e = 1 - Math.pow(1 - d, 1.5);
+  const d = P(t, L1 - .7, SC.s1.end - .3), e = 1 - Math.pow(1 - d, 1.5);
   const fy = lerp(1960, 1330, e), fh = lerp(900, 330, e), ph = t * 6.4;
   const tJ = L('s1', 2).start, cp = eo(P(t, tJ - .3, tJ + 2.0));
   const rimA = .35 + .55 * op;
@@ -943,15 +943,14 @@ function s8(g, t) {
 /* ---------- altyazı ---------- */
 const SUBS = (() => {
   const out = [];
+  const fix = w => w.replace(/^Rimeks$/, 'RE/MAX').replace(/^Targıt/, 'Target');
   TL.scenes.forEach(sc => sc.lines.forEach(l => {
-    const text = (l.sub || l.text).replace(/Rimeks Targıt/g, 'RE/MAX Target');
-    const words = text.split(' '), chunks = []; let cur = '';
-    words.forEach(w => { if ((cur + ' ' + w).trim().length > 30 && cur) { chunks.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); });
-    if (cur) chunks.push(cur);
-    // çok kısa son parçayı öncekiyle birleştir
-    if (chunks.length > 1 && chunks[chunks.length - 1].length < 9) { const last = chunks.pop(); chunks[chunks.length - 1] += ' ' + last; }
-    const total = chunks.reduce((a, c) => a + c.length, 0); let t = l.start;
-    chunks.forEach(c => { const d = (l.end - l.start) * c.length / total; out.push({ s: t, e: t + d, text: c }); t += d; });
+    const ws = l.words.map(([a, b, w]) => [a, b, fix(w)]);
+    const chunks = []; let cur = [];
+    ws.forEach(w => { const len = cur.map(x => x[2]).join(' ').length + w[2].length + 1; if (cur.length && len > 30) { chunks.push(cur); cur = [w]; } else cur.push(w); });
+    if (cur.length) chunks.push(cur);
+    if (chunks.length > 1 && chunks[chunks.length - 1].map(x => x[2]).join(' ').length < 9) { const last = chunks.pop(); chunks[chunks.length - 1].push(...last); }
+    chunks.forEach((c, i) => out.push({ s: c[0][0], e: i + 1 < chunks.length ? chunks[i + 1][0][0] : c[c.length - 1][1] + .15, text: c.map(x => x[2]).join(' ') }));
   }));
   return out;
 })();

@@ -243,7 +243,7 @@ vo = vo / (np.max(np.abs(vo)) + 1e-9) * .8
 env = np.abs(vo); win = int(.25 * SR)
 env = np.convolve(env, np.ones(win) / win, "same")
 env = np.convolve((env > .01).astype(float), np.ones(int(.4 * SR)) / int(.4 * SR), "same")
-duck = 1 - .40 * np.clip(env, 0, 1)
+duck = 1 - .55 * np.clip(env, 0, 1)
 music *= duck
 # genel fade
 t = np.arange(N) / SR
