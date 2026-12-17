@@ -6,3 +6,7 @@ node_modules
 *.tsbuildinfo
 next-env.d.ts
 test-results
+
+# video build artefacts
+video/build/
+video/__pycache__/
