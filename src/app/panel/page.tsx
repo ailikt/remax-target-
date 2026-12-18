@@ -13,6 +13,7 @@ import { Celebrations } from "@/components/Celebrations";
 import { AssistantChat } from "@/components/AssistantChat";
 import { cardFileName, cardUrl, celebrationLabel, celebrationMessage, upcomingCelebrations } from "@/lib/celebrations";
 import { CardShare } from "@/components/CardShare";
+import { BirthdayPrompt } from "@/components/BirthdayPrompt";
 import { todayIso } from "@/lib/config";
 import { assistantEnabled } from "@/lib/services/assistant";
 
@@ -85,6 +86,18 @@ export default async function PanelPage({ searchParams }: { searchParams: Promis
             </section>
           ));
         })()}
+
+        {/* Doğum günü yoksa danışmandan kendisinin girmesini iste */}
+        {user.role === "consultant" && !ds.consultants.find((c) => c.id === me.consultantId)?.birth_date && (
+          <section className="card flex flex-wrap items-center gap-4 border-gold-500/40 p-5">
+            <div className="text-4xl">🎂</div>
+            <div className="min-w-[220px] flex-1">
+              <div className="h-display text-xl font-bold">Doğum gününüzü kutlayalım!</div>
+              <div className="text-sm text-white/60">Sadece gün ve ay yeterli; yaşınız sorulmaz ve hiçbir yerde gösterilmez.</div>
+            </div>
+            <BirthdayPrompt />
+          </section>
+        )}
 
         {/* HERO */}
         <section className="card-gold relative overflow-hidden p-6">

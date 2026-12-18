@@ -27,7 +27,7 @@ export async function AppHeader({ user, competitionName }: { user: SessionUser; 
           ))}
           {user.role === "viewer" && <span className="badge mx-1 bg-royal-500/20 text-royal-400">Broker · salt okunur</span>}
           {user.role === "observer" && <span className="badge mx-1 bg-white/10 text-white/70">İzleyici</span>}
-          <Link href="/sifre" title="Şifre değiştir" className="mx-2 text-xs text-white/50 hover:text-gold-300"><span className="hidden sm:inline">{user.display_name} · </span>Şifre</Link>
+          <Link href="/sifre" title="Şifre değiştir" className="mx-2 text-xs text-white/50 hover:text-gold-300"><span className="hidden sm:inline">{user.display_name} · </span>{user.role === "consultant" ? "Hesabım" : "Şifre"}</Link>
           <form action={logoutAction}><button className="btn-ghost btn-sm">Çıkış</button></form>
         </nav>
       </div>
