@@ -251,6 +251,66 @@ export async function createAccountsBulk(actor: Actor, competitionId: string, pa
   return { created, noEmail, errors, logins };
 }
 
+/**
+ * Danışmanı TAMAMEN siler (ofisten ayrılan danışman): giriş hesabı, tüm yarışmalardaki katılımı,
+ * takım liderliği, işlem / toplam ciro / portföy / referans kayıtları, giriş kayıtları, fotoğrafı
+ * ve yayınlanmış haftalık sıralamalardaki satırı. Geri alınamaz.
+ * Değişiklik kayıtları (denetim) yasal kayıt olduğu için silinmez; silme işleminin kendisi de oraya yazılır.
+ */
+export async function deleteConsultantCompletely(actor: Actor, consultantId: string, confirmName: string) {
+  const s = getStore();
+  const c = (await s.get("consultants", consultantId)) ?? fail("Danışman bulunamadı");
+  const norm = (x: string) => x.trim().toLocaleLowerCase("tr").replace(/\s+/g, " ");
+  if (norm(confirmName) !== norm(c.full_name)) fail(`Onay için ad soyadı tam olarak yazın: ${c.full_name}`);
+  const counts: Record<string, number> = {};
+  const del = async <K extends "transactions" | "revenue_totals" | "portfolio_counts" | "participations" | "profiles" | "access_log">(table: K, rows: { id: string }[]) => {
+    for (const r of rows) await s.remove(table, r.id);
+    counts[table] = rows.length;
+  };
+  // Giriş hesabı
+  const profiles = await s.list("profiles", { consultant_id: consultantId });
+  if (dataMode() === "supabase") {
+    const adm = (s as SupabaseStore).admin();
+    for (const p of profiles) {
+      const { error } = await adm.deleteUser(p.id);
+      if (error && !/not.?found/i.test(error.message)) fail(`Giriş hesabı silinemedi: ${error.message}`);
+    }
+  }
+  const logs = (await s.list("access_log").catch(() => [])).filter((l) => profiles.some((p) => p.id === l.user_id));
+  await del("access_log", logs);
+  await del("profiles", profiles);
+  // Yarışma kayıtları
+  await del("transactions", await s.list("transactions", { consultant_id: consultantId }));
+  await del("revenue_totals", await s.list("revenue_totals", { consultant_id: consultantId }));
+  await del("portfolio_counts", await s.list("portfolio_counts", { consultant_id: consultantId }).catch(() => []));
+  const refs = await s.list("referrals", { referrer_consultant_id: consultantId });
+  for (const r of refs) await s.remove("referrals", r.id);
+  counts.referrals = refs.length;
+  for (const t of await s.list("teams")) if (t.leader_consultant_id === consultantId) await s.update("teams", t.id, { leader_consultant_id: null });
+  for (const d of await s.list("decisions")) if (!d.revoked && d.winner_id === consultantId) await s.update("decisions", d.id, { revoked: true });
+  await del("participations", await s.list("participations", { consultant_id: consultantId }));
+  // Yayınlanmış haftalık sıralamalardan satırı çıkar
+  let snaps = 0;
+  for (const snap of await s.list("ranking_snapshots")) {
+    const d = snap.data;
+    if (!d?.consultants?.some((x) => x.consultantId === consultantId)) continue;
+    await s.update("ranking_snapshots", snap.id, {
+      data: {
+        ...d,
+        consultants: d.consultants.filter((x) => x.consultantId !== consultantId),
+        referrals: (d.referrals ?? []).filter((x) => x.consultantId !== consultantId),
+        teams: (d.teams ?? []).map((t) => ({ ...t, members: t.members.filter((m) => m.consultantId !== consultantId), rewardMemberIds: t.rewardMemberIds.filter((id) => id !== consultantId), leaderName: t.leaderId === consultantId ? null : t.leaderName, leaderId: t.leaderId === consultantId ? null : t.leaderId })),
+      },
+    });
+    snaps++;
+  }
+  counts.ranking_snapshots = snaps;
+  // Fotoğraf dosyası kayıtla birlikte erişilemez hale gelir; danışman kaydını sil
+  await s.remove("consultants", consultantId);
+  await audit(actor, "consultant.delete_completely", "consultant", consultantId, { code: c.code, full_name: c.full_name }, { deleted: counts }, null);
+  return { name: c.full_name, counts };
+}
+
 export async function removeParticipation(actor: Actor, participationId: string) {
   const s = getStore();
   const p = (await s.get("participations", participationId)) ?? fail("Kayıt bulunamadı");

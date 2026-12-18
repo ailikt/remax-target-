@@ -101,6 +101,14 @@ export async function bulkAccountsAction(_: ActionState, fd: FormData) {
     return `${r.created} danışmana hesap açıldı.${extra ? " " + extra : ""}`;
   });
 }
+export async function deleteConsultantAction(_: ActionState, fd: FormData) {
+  const r = await run(async (actor) => {
+    const out = await A.deleteConsultantCompletely(actor, str(fd, "consultant_id"), str(fd, "confirm_name"));
+    return `${out.name} sistemden tamamen silindi.`;
+  });
+  if (r?.ok) redirect("/admin/danismanlar?silindi=1");
+  return r;
+}
 export async function removeParticipationAction(_: ActionState, fd: FormData) {
   const r = await run(async (actor) => { await A.removeParticipation(actor, str(fd, "participation_id")); return "Danışman yarışmadan çıkarıldı."; });
   if (r?.ok) redirect("/admin/danismanlar");

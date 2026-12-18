@@ -5,7 +5,7 @@ import { Avatar, SectionTitle } from "@/components/ui";
 import { getStore } from "@/lib/data";
 import { dateTimeTr, displayLogin, slugUsername, tl } from "@/lib/format";
 import { currentCompetition, getStandings } from "@/lib/services/competition";
-import { accountAction, photoAction, portfolioAction, removeParticipationAction, verifyActivityAction } from "../../actions";
+import { accountAction, deleteConsultantAction, photoAction, portfolioAction, removeParticipationAction, verifyActivityAction } from "../../actions";
 import { todayIso } from "@/lib/config";
 import { ConsultantForm } from "../ConsultantForm";
 
@@ -95,6 +95,16 @@ export default async function ConsultantDetail({ params }: { params: Promise<{ i
             <input name="email" type="text" required defaultValue={profile ? displayLogin(profile.email) : c.email ?? slugUsername(c.full_name)} className="input" placeholder="Kullanıcı adı veya e-posta" />
             <input name="password" type="text" required minLength={6} className="input" placeholder="Yeni şifre (min. 6)" />
             <button className="btn-gold sm:col-span-2">{profile ? "Hesabı güncelle / şifre sıfırla" : "Hesap oluştur"}</button>
+          </ActionForm>
+        </div>
+
+        <div className="card border-crimson-500/60 p-5 lg:col-span-2">
+          <SectionTitle kicker="Ofisten ayrılan danışman · geri alınamaz" title="Danışmanı tamamen sil" />
+          <p className="mb-3 text-sm text-white/70">Danışman <b>her yerden</b> silinir: giriş hesabı (artık giremez), tüm yarışmalardaki kaydı, takım üyeliği ve liderliği, ciro / işlem / portföy / referans kayıtları, giriş kayıtları ve geçmiş haftalık sıralamalardaki satırı. Sıralamalar kalan danışmanlara göre yeniden hesaplanır. Değişiklik kayıtlarında (denetim) geçmiş işlemler yasal kayıt olarak kalır.</p>
+          <ActionForm action={deleteConsultantAction} className="flex flex-wrap items-end gap-2" confirm={`${c.full_name} sistemden TAMAMEN silinecek. Bu işlem geri alınamaz. Emin misiniz?`}>
+            <input type="hidden" name="consultant_id" value={c.id} />
+            <div className="min-w-[240px] flex-1"><label className="label">Onay için ad soyadı yazın: {c.full_name}</label><input name="confirm_name" required autoComplete="off" className="input" placeholder={c.full_name} /></div>
+            <button className="btn-red">🗑 Tamamen sil</button>
           </ActionForm>
         </div>
 

@@ -7,7 +7,7 @@ import { ActionForm } from "@/components/ActionForm";
 import { bulkAccountsAction, verifyActivityBulkAction } from "../actions";
 import { ConsultantForm } from "./ConsultantForm";
 
-export default async function ConsultantsPage({ searchParams }: { searchParams: Promise<{ q?: string; lig?: string; takim?: string; filtre?: string }> }) {
+export default async function ConsultantsPage({ searchParams }: { searchParams: Promise<{ q?: string; lig?: string; takim?: string; filtre?: string; silindi?: string }> }) {
   const comp = (await currentCompetition())!;
   const { ds, st } = await getStandings(comp.id);
   const sp = await searchParams;
@@ -28,6 +28,7 @@ export default async function ConsultantsPage({ searchParams }: { searchParams: 
 
   return (
     <>
+      {sp.silindi && <div role="status" data-flash="ok" className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300">Danışman sistemden tamamen silindi.</div>}
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="card p-5">
           <SectionTitle kicker="Çok sayıda danışman" title="Excel ile toplu ekle" />
