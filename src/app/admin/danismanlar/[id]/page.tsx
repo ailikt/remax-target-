@@ -5,7 +5,7 @@ import { Avatar, SectionTitle } from "@/components/ui";
 import { getStore } from "@/lib/data";
 import { dateTimeTr, displayLogin, slugUsername, tl } from "@/lib/format";
 import { currentCompetition, getStandings } from "@/lib/services/competition";
-import { accountAction, deleteConsultantAction, photoAction, portfolioAction, removeParticipationAction, verifyActivityAction } from "../../actions";
+import { accountAction, deleteConsultantAction, tempPasswordAction, photoAction, portfolioAction, removeParticipationAction, verifyActivityAction } from "../../actions";
 import { todayIso } from "@/lib/config";
 import { ConsultantForm } from "../ConsultantForm";
 
@@ -96,6 +96,13 @@ export default async function ConsultantDetail({ params }: { params: Promise<{ i
             <input name="password" type="text" required minLength={6} className="input" placeholder="Yeni şifre (min. 6)" />
             <button className="btn-gold sm:col-span-2">{profile ? "Hesabı güncelle / şifre sıfırla" : "Hesap oluştur"}</button>
           </ActionForm>
+          {profile && (
+            <ActionForm action={tempPasswordAction} className="mt-3 border-t border-white/10 pt-3">
+              <input type="hidden" name="profile_id" value={profile.id} />
+              <p className="mb-2 text-xs text-white/50">Şifresini unuttuysa: geçici şifre üretin ve danışmana iletin. İlk girişte kendi şifresini belirler.</p>
+              <button className="btn-ghost btn-sm">🔑 Geçici şifre üret</button>
+            </ActionForm>
+          )}
         </div>
 
         <div className="card border-crimson-500/60 p-5 lg:col-span-2">

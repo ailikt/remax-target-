@@ -101,6 +101,18 @@ export async function bulkAccountsAction(_: ActionState, fd: FormData) {
     return `${r.created} danışmana hesap açıldı.${extra ? " " + extra : ""}`;
   });
 }
+export async function commonPasswordAction(_: ActionState, fd: FormData) {
+  return run(async (actor, cid) => {
+    const r = await A.setCommonPassword(actor, cid, str(fd, "password"));
+    return `${r.updated} danışmanın şifresi güncellendi${r.created ? `, ${r.created} danışmana yeni hesap açıldı` : ""}. Herkes kullanıcı adı + bu şifreyle girebilir.${r.errors.length ? " Hatalar: " + r.errors.join("; ") : ""}`;
+  });
+}
+export async function tempPasswordAction(_: ActionState, fd: FormData) {
+  return run(async (actor) => {
+    const r = await A.issueTempPassword(actor, str(fd, "profile_id"));
+    return { ok: `${r.name} için geçici şifre: ${r.password}  ·  Kullanıcı adı: ${r.login}. Bu şifre yalnızca şimdi gösterilir; danışmana iletin. İlk girişte kendi şifresini belirleyecek.`, data: r };
+  });
+}
 export async function deleteConsultantAction(_: ActionState, fd: FormData) {
   const r = await run(async (actor) => {
     const out = await A.deleteConsultantCompletely(actor, str(fd, "consultant_id"), str(fd, "confirm_name"));

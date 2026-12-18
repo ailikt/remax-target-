@@ -221,7 +221,7 @@ export async function createAccount(actor: Actor, consultantId: string, identifi
 }
 
 /** Hesabı olmayan tüm katılımcılara ortak başlangıç şifresiyle hesap açar: e-postası varsa e-posta, yoksa kullanıcı adı (ad+soyad) */
-export async function createAccountsBulk(actor: Actor, competitionId: string, password: string, useUsernames = true) {
+export async function createAccountsBulk(actor: Actor, competitionId: string, password: string, useUsernames = true, mustChange = true) {
   if (password.length < 6) fail("Başlangıç şifresi en az 6 karakter olmalı");
   const s = getStore();
   const parts = await s.list("participations", { competition_id: competitionId });
@@ -244,11 +244,64 @@ export async function createAccountsBulk(actor: Actor, competitionId: string, pa
       ident = u;
     }
     taken.add(loginEmail(ident));
-    try { logins.push({ name: c.full_name, login: await createAccount(actor, c.id, ident, password, true) }); created++; }
+    try { logins.push({ name: c.full_name, login: await createAccount(actor, c.id, ident, password, mustChange) }); created++; }
     catch (e) { errors.push(`${c.full_name}: ${e instanceof Error ? e.message : "hata"}`); }
   }
   await audit(actor, "account.bulk_create", "profile", null, null, { created, noEmail, errors }, competitionId);
   return { created, noEmail, errors, logins };
+}
+
+/**
+ * Tüm DANIŞMAN hesaplarına aynı şifreyi verir (yönetim/broker/izleyici hesaplarına dokunmaz).
+ * İlk girişte şifre değiştirme zorunlu değildir. Hesabı olmayan danışmanlara kullanıcı adıyla hesap da açar.
+ */
+export async function setCommonPassword(actor: Actor, competitionId: string, password: string) {
+  if (password.length < 6) fail("Şifre en az 6 karakter olmalı (Supabase kuralı), ör. 123456");
+  const s = getStore();
+  const consultantsProfiles = (await s.list("profiles")).filter((p) => p.role === "consultant");
+  let updated = 0;
+  const errors: string[] = [];
+  for (const p of consultantsProfiles) {
+    try {
+      if (dataMode() === "supabase") {
+        const { error } = await (s as SupabaseStore).admin().updateUserById(p.id, { password, user_metadata: { must_change: false } });
+        if (error) throw new Error(error.message);
+      } else {
+        await s.update("profiles", p.id, { password_hash: await bcrypt.hash(password, 8), must_change: false });
+      }
+      updated++;
+    } catch (e) { errors.push(`${p.display_name}: ${e instanceof Error ? e.message : "hata"}`); }
+  }
+  // Hesabı olmayanlara da aç (kullanıcı adıyla, değiştirme zorunlu değil)
+  const created = await createAccountsBulk(actor, competitionId, password, true, false);
+  await audit(actor, "account.common_password", "profile", null, null, { updated, created: created.created, errors }, competitionId);
+  return { updated, created: created.created, errors: [...errors, ...created.errors] };
+}
+
+/** Okunması kolay geçici şifre (karışan harfler yok): ör. TL-7K4M9P */
+export function tempPassword() {
+  const abc = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(6));
+  return "TL-" + Array.from(bytes, (b) => abc[b % abc.length]).join("");
+}
+
+/** Geçici şifre üretir; kullanıcı ilk girişte kendi şifresini belirlemek zorundadır. Bekleyen talepleri kapatır. */
+export async function issueTempPassword(actor: Actor, profileId: string) {
+  const s = getStore();
+  const p = (await s.get("profiles", profileId)) ?? fail("Hesap bulunamadı");
+  if (p.id === actor.id) fail("Kendi şifrenizi buradan sıfırlayamazsınız; Şifre sayfasını kullanın.");
+  const pw = tempPassword();
+  if (dataMode() === "supabase") {
+    const { error } = await (s as SupabaseStore).admin().updateUserById(p.id, { password: pw, user_metadata: { must_change: true } });
+    if (error) fail(error.message);
+  } else {
+    await s.update("profiles", p.id, { password_hash: await bcrypt.hash(pw, 10), must_change: true });
+  }
+  for (const r of await s.list("reset_requests", { profile_id: p.id }).catch(() => [])) {
+    if (r.status === "pending") await s.update("reset_requests", r.id, { status: "done", handled_by: actor.display_name, handled_at: now() });
+  }
+  await audit(actor, "account.temp_password", "profile", p.id, null, { login: displayLogin(p.email) }, null);
+  return { name: p.display_name, login: displayLogin(p.email), password: pw };
 }
 
 /**

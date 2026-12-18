@@ -17,6 +17,7 @@ export default async function AdminHome() {
   const unverifiedActive = ds.participations.filter((p) => p.active_status === "active" && !p.active_verified).length;
   const txPending = ds.transactions.filter((t) => !t.voided && t.status === "completed" && !transactionEligibility(t, period).eligible).length;
   const refPending = ds.referrals.filter((r) => r.status === "pending").length;
+  const resetPending = (await getStore().list("reset_requests").catch(() => [])).filter((r) => r.status === "pending").length;
   const ties = [st.office, ...st.leagues, st.teamCategory].filter((c) => c.status === "tie_pending_decision");
   const snaps = await latestSnapshots(comp.id);
   const audits = (await getStore().list("audit_log", { competition_id: comp.id })).sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 6);
@@ -33,6 +34,7 @@ export default async function AdminHome() {
     [unverifiedActive, "danışmanın aktiflik belgesi/onayı bekliyor", "/admin/danismanlar#aktiflik"],
     [txPending, "tamamlanmış işlem doğrulama eksiği nedeniyle ciroya dahil değil", "/admin/islemler?uygunluk=hayir"],
     [refPending, "referans kaydı onay bekliyor", "/admin/referanslar"],
+    [resetPending, "şifre sıfırlama talebi bekliyor", "/admin/danismanlar#sifre-talepleri"],
   ];
 
   return (

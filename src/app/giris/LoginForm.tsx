@@ -16,6 +16,7 @@ export function LoginForm({ demo }: { demo: { admin: string; consultant: string;
       </div>
       {state?.error && <p role="alert" className="text-sm text-crimson-400">{state.error}</p>}
       <button className="btn-gold w-full py-3 text-base" disabled={pending}>{pending ? "Giriş yapılıyor…" : "Giriş Yap"}</button>
+      <p className="text-center text-sm"><a href="/sifremi-unuttum" className="text-gold-300 underline">Şifremi unuttum</a></p>
       {demo && (
         <div className="rounded-lg border border-gold-500/30 bg-gold-500/5 p-3 text-xs text-white/70">
           <div className="mb-1 font-semibold text-gold-300">DEMO MODU — kurgusal veriler</div>

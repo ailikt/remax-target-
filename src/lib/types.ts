@@ -221,6 +221,18 @@ export interface AccessEntry {
   at: string;
 }
 
+/** "Şifremi unuttum" talebi — e-posta gerektirmez; yönetim geçici şifre verir */
+export interface ResetRequest {
+  id: string;
+  profile_id: string;
+  login: string;
+  display_name: string;
+  status: "pending" | "done";
+  created_at: string;
+  handled_by: string | null;
+  handled_at: string | null;
+}
+
 export interface Profile {
   id: string; // auth user id
   email: string;

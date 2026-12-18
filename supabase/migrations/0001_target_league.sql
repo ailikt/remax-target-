@@ -208,6 +208,17 @@ create table if not exists public.portfolio_counts (
 );
 create index if not exists portfolio_counts_idx on public.portfolio_counts (competition_id, consultant_id, as_of_date desc);
 
+create table if not exists public.reset_requests (
+  id uuid primary key default gen_random_uuid(),
+  profile_id uuid not null references public.profiles(id) on delete cascade,
+  login text not null,
+  display_name text not null,
+  status text not null check (status in ('pending','done')),
+  created_at timestamptz not null default now(),
+  handled_by text,
+  handled_at timestamptz
+);
+
 create table if not exists public.app_meta (key text primary key, value bigint not null default 0);
 insert into public.app_meta (key, value) values ('data_version', 1) on conflict do nothing;
 
@@ -235,7 +246,7 @@ $$;
 do $$
 declare t text;
 begin
-  foreach t in array array['consultants','profiles','competitions','leagues','teams','participations','transactions','revenue_totals','referrals','decisions','ranking_snapshots','import_batches','audit_log','access_log','portfolio_counts','app_meta']
+  foreach t in array array['consultants','profiles','competitions','leagues','teams','participations','transactions','revenue_totals','referrals','decisions','ranking_snapshots','import_batches','audit_log','access_log','portfolio_counts','reset_requests','app_meta']
   loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists admin_all on public.%I', t);

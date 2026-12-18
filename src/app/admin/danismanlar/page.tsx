@@ -4,7 +4,9 @@ import { todayIso } from "@/lib/config";
 import { tl } from "@/lib/format";
 import { currentCompetition, getStandings } from "@/lib/services/competition";
 import { ActionForm } from "@/components/ActionForm";
-import { bulkAccountsAction, verifyActivityBulkAction } from "../actions";
+import { bulkAccountsAction, commonPasswordAction, tempPasswordAction, verifyActivityBulkAction } from "../actions";
+import { getStore } from "@/lib/data";
+import { dateTimeTr, displayLogin } from "@/lib/format";
 import { ConsultantForm } from "./ConsultantForm";
 
 export default async function ConsultantsPage({ searchParams }: { searchParams: Promise<{ q?: string; lig?: string; takim?: string; filtre?: string; silindi?: string }> }) {
@@ -20,6 +22,10 @@ export default async function ConsultantsPage({ searchParams }: { searchParams: 
       (!sp.filtre || (sp.filtre === "onaysiz" && p.active_status === "active" && !p.active_verified) || (sp.filtre === "pasif" && p.active_status === "passive") || (sp.filtre === "uygunsuz" && !p.prize_eligible)))
     .sort((a, b) => a.c.code.localeCompare(b.c.code));
   const leagues = [...ds.leagues].sort((a, b) => a.sort_order - b.sort_order);
+  const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString();
+  const resets = (await getStore().list("reset_requests").catch(() => []))
+    .filter((r) => r.status === "pending" || r.created_at >= weekAgo)
+    .sort((a, b) => (a.status === b.status ? (a.created_at < b.created_at ? 1 : -1) : a.status === "pending" ? -1 : 1));
   const pending = ds.participations
     .filter((p) => p.active_status === "active" && !p.active_verified)
     .map((p) => ({ p, c: ds.consultants.find((c) => c.id === p.consultant_id)! }))
@@ -43,9 +49,37 @@ export default async function ConsultantsPage({ searchParams }: { searchParams: 
             <input name="password" type="text" required minLength={6} placeholder="Başlangıç şifresi (min. 6), ör. Target2026" className="input flex-1" />
             <button className="btn-gold">Hesapları aç</button>
           </ActionForm>
+          <div className="mt-4 border-t border-white/10 pt-4">
+            <div className="mb-1 text-sm font-semibold">Herkese ortak şifre</div>
+            <p className="mb-2 text-xs text-white/50">Tüm danışmanlar aynı şifreyle girer, değiştirme zorunlu olmaz. Yönetici, Broker ve İzleyici hesaplarına dokunulmaz. En az 6 karakter (ör. 123456).</p>
+            <ActionForm action={commonPasswordAction} className="flex flex-wrap gap-2" confirm="TÜM danışman şifreleri bu ortak şifre olacak. Onaylıyor musunuz?">
+              <input name="password" type="text" required minLength={6} placeholder="Ortak şifre, ör. 123456" className="input flex-1" />
+              <button className="btn-gold">Herkese uygula</button>
+            </ActionForm>
+          </div>
           <a href="/api/rapor/kullanicilar" className="btn-ghost btn-sm mt-3">⬇ Kullanıcı adları listesini indir (Excel)</a>
         </div>
       </div>
+      {resets.length > 0 && (
+        <div className="card border-crimson-500/40 p-5" id="sifre-talepleri">
+          <SectionTitle kicker={`${resets.filter((r) => r.status === "pending").length} bekleyen talep`} title="Şifre sıfırlama talepleri" />
+          <p className="mb-3 text-sm text-white/60">"Geçici şifre üret"e basın; çıkan şifreyi danışmana (ör. WhatsApp'tan) iletin. Danışman bu şifreyle girince kendi şifresini belirlemek zorunda kalır. Geçici şifre yalnızca bir kez gösterilir.</p>
+          <ul className="space-y-2">
+            {resets.map((r) => (
+              <li key={r.id} className={`rounded-lg p-3 ${r.status === "pending" ? "bg-crimson-500/10" : "bg-white/5"}`}>
+                <ActionForm action={tempPasswordAction} className="flex flex-wrap items-center gap-3">
+                  <input type="hidden" name="profile_id" value={r.profile_id} />
+                  <div className="min-w-[200px] flex-1">
+                    <div className="font-semibold">{r.display_name} <span className="font-mono text-xs text-white/50">({r.login})</span></div>
+                    <div className="text-xs text-white/50">Talep: {dateTimeTr(r.created_at)}{r.status === "done" ? ` · Şifre verildi: ${dateTimeTr(r.handled_at)} (${r.handled_by})` : ""}</div>
+                  </div>
+                  <button className={r.status === "pending" ? "btn-gold btn-sm" : "btn-ghost btn-sm"}>{r.status === "pending" ? "🔑 Geçici şifre üret" : "Yeniden üret"}</button>
+                </ActionForm>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className={`card p-5 ${pending.length ? "border-gold-500/40" : ""}`} id="aktiflik">
         <SectionTitle kicker={pending.length ? `${pending.length} danışman onay bekliyor` : "Aktiflik"} title="Toplu aktiflik onayı" />
         <ActionForm action={verifyActivityBulkAction} className="space-y-3" confirm="İşaretli danışmanların aktifliği bu belgeyle onaylansın mı?">

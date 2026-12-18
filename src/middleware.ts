@@ -26,7 +26,9 @@ export async function middleware(req: NextRequest) {
   } else {
     authed = !!req.cookies.get("tl_session");
   }
-  if (!authed && PROTECTED.some((p) => req.nextUrl.pathname.startsWith(p))) {
+  const path = req.nextUrl.pathname;
+  // Tam yol eşleşmesi: "/sifre" kuralı "/sifremi-unuttum" sayfasını yakalamasın
+  if (!authed && PROTECTED.some((p) => path === p || path.startsWith(p + "/"))) {
     return NextResponse.redirect(new URL("/giris", req.url));
   }
   res.headers.set("X-Frame-Options", "SAMEORIGIN");
