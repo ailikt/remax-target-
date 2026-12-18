@@ -251,6 +251,45 @@ export async function createAccountsBulk(actor: Actor, competitionId: string, pa
   return { created, noEmail, errors, logins };
 }
 
+/** Ofis ekibi üyesi (yarışma dışı; yalnızca kutlamalar). Doğum günü gün+ay olarak tutulur (yıl 2000). */
+export async function saveOfficeMember(actor: Actor, input: { id?: string; full_name: string; title: string | null; birth_day: number | null; birth_month: number | null; join_date: string | null; photo?: File | null }) {
+  const s = getStore();
+  const name = input.full_name.trim().replace(/\s+/g, " ");
+  if (!name) fail("Ad soyad zorunlu");
+  let birth: string | null = null;
+  if (input.birth_day || input.birth_month) {
+    const d = Number(input.birth_day), m = Number(input.birth_month);
+    if (!(m >= 1 && m <= 12 && d >= 1 && d <= new Date(Date.UTC(2000, m, 0)).getUTCDate())) fail("Geçerli bir doğum günü seçin");
+    birth = `2000-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  }
+  if (input.join_date && !/^\d{4}-\d{2}-\d{2}$/.test(input.join_date)) fail("Geçerli bir ofise giriş tarihi girin");
+  let photo_url: string | undefined;
+  if (input.photo && input.photo.size > 0) {
+    if (!input.photo.type.startsWith("image/")) fail("Yalnızca görsel yüklenebilir");
+    if (input.photo.size > 3 * 1024 * 1024) fail("Fotoğraf en fazla 3 MB olabilir");
+    const ext = input.photo.type.split("/")[1].replace("jpeg", "jpg");
+    photo_url = await s.saveFile("avatars", `ekip-${uid()}.${ext}`, Buffer.from(await input.photo.arrayBuffer()), input.photo.type);
+  }
+  const data = { full_name: name, title: input.title?.trim() || null, birth_date: birth, join_date: input.join_date || null, ...(photo_url ? { photo_url } : {}) };
+  if (input.id) {
+    const before = await s.get("office_members", input.id);
+    const after = await s.update("office_members", input.id, data);
+    await audit(actor, "office.update", "office_member", input.id, before, after, null);
+    return after;
+  }
+  const row = { id: uid(), photo_url: null, ...data, created_by: actor.id, created_at: now() };
+  await s.insert("office_members", [row]);
+  await audit(actor, "office.create", "office_member", row.id, null, row, null);
+  return row;
+}
+
+export async function deleteOfficeMember(actor: Actor, id: string) {
+  const s = getStore();
+  const m = (await s.get("office_members", id)) ?? fail("Kayıt bulunamadı");
+  await s.remove("office_members", id);
+  await audit(actor, "office.delete", "office_member", id, m, null, null);
+}
+
 /**
  * Tüm DANIŞMAN hesaplarına aynı şifreyi verir (yönetim/broker/izleyici hesaplarına dokunmaz).
  * İlk girişte şifre değiştirme zorunlu değildir. Hesabı olmayan danışmanlara kullanıcı adıyla hesap da açar.

@@ -101,6 +101,21 @@ export async function bulkAccountsAction(_: ActionState, fd: FormData) {
     return `${r.created} danışmana hesap açıldı.${extra ? " " + extra : ""}`;
   });
 }
+export async function officeMemberAction(_: ActionState, fd: FormData) {
+  return run(async (actor) => {
+    const photo = fd.get("photo");
+    const id = str(fd, "id") || undefined;
+    await A.saveOfficeMember(actor, {
+      id, full_name: str(fd, "full_name"), title: str(fd, "title") || null,
+      birth_day: str(fd, "day") ? Number(str(fd, "day")) : null, birth_month: str(fd, "month") ? Number(str(fd, "month")) : null,
+      join_date: str(fd, "join_date") || null, photo: photo instanceof File ? photo : null,
+    });
+    return id ? "Kaydedildi." : "Ofis ekibine eklendi.";
+  });
+}
+export async function deleteOfficeMemberAction(_: ActionState, fd: FormData) {
+  return run(async (actor) => { await A.deleteOfficeMember(actor, str(fd, "id")); return "Silindi."; });
+}
 export async function commonPasswordAction(_: ActionState, fd: FormData) {
   return run(async (actor, cid) => {
     const r = await A.setCommonPassword(actor, cid, str(fd, "password"));

@@ -33,7 +33,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 
   const { id } = await params;
   const s = getStore();
-  const c = await s.get("consultants", id);
+  // Danışman ya da ofis ekibi üyesi
+  const c = (await s.get("consultants", id)) ?? (await s.get("office_members", id).catch(() => null));
   if (!c) return new Response("Bulunamadı", { status: 404 });
   const kind = url.searchParams.get("tur") === "dogum" ? "birthday" : "anniversary";
 

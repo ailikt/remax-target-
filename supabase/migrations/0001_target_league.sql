@@ -219,6 +219,17 @@ create table if not exists public.reset_requests (
   handled_at timestamptz
 );
 
+create table if not exists public.office_members (
+  id uuid primary key default gen_random_uuid(),
+  full_name text not null,
+  title text,
+  photo_url text,
+  birth_date date,
+  join_date date,
+  created_by text not null,
+  created_at timestamptz not null default now()
+);
+
 create table if not exists public.app_meta (key text primary key, value bigint not null default 0);
 insert into public.app_meta (key, value) values ('data_version', 1) on conflict do nothing;
 
@@ -246,7 +257,7 @@ $$;
 do $$
 declare t text;
 begin
-  foreach t in array array['consultants','profiles','competitions','leagues','teams','participations','transactions','revenue_totals','referrals','decisions','ranking_snapshots','import_batches','audit_log','access_log','portfolio_counts','reset_requests','app_meta']
+  foreach t in array array['consultants','profiles','competitions','leagues','teams','participations','transactions','revenue_totals','referrals','decisions','ranking_snapshots','import_batches','audit_log','access_log','portfolio_counts','reset_requests','office_members','app_meta']
   loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists admin_all on public.%I', t);

@@ -7,7 +7,7 @@ import type { CategoryResult, ConsultantStanding, StandingsResult } from "@/lib/
 import { dateTr, tl, tlShort } from "@/lib/format";
 import { currentCompetition, getStandings } from "@/lib/services/competition";
 import { TvStage } from "./TvStage";
-import { cardUrl, celebrationLabel, upcomingCelebrations, whenLabel } from "@/lib/celebrations";
+import { cardUrl, celebrationLabel, celebrationPeople, upcomingCelebrations, whenLabel } from "@/lib/celebrations";
 import { todayIso } from "@/lib/config";
 import { logAccess } from "@/lib/services/access";
 
@@ -139,7 +139,7 @@ export default async function TvPage({ searchParams }: { searchParams: Promise<{
     </Frame>,
   ];
   // Kutlamalar slaytı: önümüzdeki 7 günde doğum günü / ofis yıldönümü varsa
-  const cel = upcomingCelebrations(ds.consultants, todayIso(), 7);
+  const cel = upcomingCelebrations(celebrationPeople(ds), todayIso(), 7);
   if (cel.length) {
     slides.splice(cel.some((c) => c.daysUntil === 0) ? 0 : 1, 0,
       <Frame key="kutlama" kicker="RE/MAX Target ailesi" title="Bu Hafta Kutluyoruz" accent="gold" endDate={end}>

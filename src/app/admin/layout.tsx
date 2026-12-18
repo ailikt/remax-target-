@@ -13,6 +13,7 @@ const NAV = [
   ["/admin", "Genel Bakış", "📊"],
   ["/admin/danismanlar", "Danışmanlar", "👤"],
   ["/admin/takimlar", "Takımlar", "🛡️"],
+  ["/admin/ekip", "Ofis Ekibi", "🏢"],
   ["/admin/islemler", "İşlemler", "🧾"],
   ["/admin/ciro", "Toplam Ciro", "💰"],
   ["/admin/aktarim", "Excel / CSV Aktarım", "📥"],

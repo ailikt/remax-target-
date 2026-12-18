@@ -7,6 +7,7 @@ import { currentCompetition, getStandings, latestSnapshots } from "@/lib/service
 import { getStore } from "@/lib/data";
 import { getSessionUser } from "@/lib/auth/session";
 import { Celebrations } from "@/components/Celebrations";
+import { celebrationPeople } from "@/lib/celebrations";
 import { todayIso } from "@/lib/config";
 
 export default async function AdminHome() {
@@ -73,7 +74,7 @@ export default async function AdminHome() {
         </ul>
       </section>
 
-      <Celebrations consultants={ds.consultants} today={todayIso()} days={7} title="Bu hafta kutlananlar" />
+      <Celebrations consultants={celebrationPeople(ds)} today={todayIso()} days={7} title="Bu hafta kutlananlar" />
 
       <section>
         <SectionTitle kicker="Canlı" title="Ödül uygunluk durumu" right={<Link href="/siralama" className="btn-ghost btn-sm">Tüm sıralamalar →</Link>} />

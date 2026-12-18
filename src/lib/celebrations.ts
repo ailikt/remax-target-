@@ -1,7 +1,26 @@
-import type { Consultant } from "./types";
+import type { Dataset } from "./types";
 import { daysBetween } from "./engine/engine";
 
+/** Kutlanabilecek kişi: yarışmadaki danışman veya ofis ekibi üyesi */
+export interface CelebrationPerson {
+  id: string;
+  full_name: string;
+  photo_url: string | null;
+  birth_date?: string | null;
+  join_date?: string | null;
+  group?: "danisman" | "ekip";
+  title?: string | null;
+}
+
+/** Danışmanlar + ofis ekibi */
+export const celebrationPeople = (ds: Pick<Dataset, "consultants" | "office">): CelebrationPerson[] => [
+  ...ds.consultants.map((c) => ({ ...c, group: "danisman" as const })),
+  ...(ds.office ?? []).map((m) => ({ ...m, group: "ekip" as const })),
+];
+
 export interface Celebration {
+  group: "danisman" | "ekip";
+  title: string | null;
   consultantId: string;
   name: string;
   photoUrl: string | null;
@@ -21,19 +40,19 @@ function nextOccurrence(md: string, today: string): string {
 }
 
 /** Önümüzdeki `days` gün içindeki doğum günleri ve ofis yıldönümleri (bugün dahil). Yaş gösterilmez. */
-export function upcomingCelebrations(consultants: Consultant[], today: string, days = 7): Celebration[] {
+export function upcomingCelebrations(consultants: CelebrationPerson[], today: string, days = 7): Celebration[] {
   const out: Celebration[] = [];
   for (const c of consultants) {
     if (c.birth_date && /^\d{4}-\d{2}-\d{2}$/.test(c.birth_date)) {
       const d = nextOccurrence(c.birth_date.slice(5), today);
       const n = daysBetween(today, d);
-      if (n <= days) out.push({ consultantId: c.id, name: c.full_name, photoUrl: c.photo_url, kind: "birthday", date: d, daysUntil: n, years: null });
+      if (n <= days) out.push({ group: c.group ?? "danisman", title: c.title ?? null, consultantId: c.id, name: c.full_name, photoUrl: c.photo_url, kind: "birthday", date: d, daysUntil: n, years: null });
     }
     if (c.join_date && /^\d{4}-\d{2}-\d{2}$/.test(c.join_date) && c.join_date < today) {
       const d = nextOccurrence(c.join_date.slice(5), today);
       const years = +d.slice(0, 4) - +c.join_date.slice(0, 4);
       const n = daysBetween(today, d);
-      if (years >= 1 && n <= days) out.push({ consultantId: c.id, name: c.full_name, photoUrl: c.photo_url, kind: "anniversary", date: d, daysUntil: n, years });
+      if (years >= 1 && n <= days) out.push({ group: c.group ?? "danisman", title: c.title ?? null, consultantId: c.id, name: c.full_name, photoUrl: c.photo_url, kind: "anniversary", date: d, daysUntil: n, years });
     }
   }
   return out.sort((a, b) => a.daysUntil - b.daysUntil || a.name.localeCompare(b.name, "tr"));
@@ -75,3 +94,12 @@ export function celebrationMessage(kind: "birthday" | "anniversary", years: numb
     `${n}. yılında da hedeflerin büyük, başarıların daim olsun!`,
   ], seed);
 }
+
+/** Ofis WhatsApp grubuna gönderilecek hazır mesaj */
+export function announcement(c: Pick<Celebration, "name" | "kind" | "years">) {
+  const first = c.name.split(" ")[0];
+  return c.kind === "birthday"
+    ? `🎂 Bugün doğum günü: ${c.name}!\nİyi ki doğdun ${first}, nice mutlu yıllara! 🎉\n— RE/MAX Target İzmir ailesi`
+    : `🎉 ${c.name} bugün ofisimizde ${c.years}. yılını dolduruyor!\nTebrikler ${first}, birlikte nice yıllara! 🙌\n— RE/MAX Target İzmir ailesi`;
+}
+export const whatsappLink = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`;

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Wordmark } from "./Brand";
 import { Watermark } from "./Watermark";
+import { TodayBanner } from "./TodayBanner";
 import { logAccess } from "@/lib/services/access";
 import { logoutAction } from "@/app/giris/actions";
 import type { SessionUser } from "@/lib/auth/session";
@@ -31,6 +32,7 @@ export async function AppHeader({ user, competitionName }: { user: SessionUser; 
           <form action={logoutAction}><button className="btn-ghost btn-sm">Çıkış</button></form>
         </nav>
       </div>
+      <TodayBanner selfId={user.consultant_id} />
     </header>
     </>
   );

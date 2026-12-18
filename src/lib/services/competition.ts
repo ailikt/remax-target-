@@ -30,8 +30,9 @@ export async function loadDataset(competitionId: string): Promise<Dataset> {
   ]);
   // Portföy tablosu henüz kurulmamışsa (SQL çalıştırılmadıysa) boş kabul edilir
   const portfolio = await s.list("portfolio_counts", f).catch(() => []);
+  const office = await s.list("office_members").catch(() => []);
   const ids = new Set(participations.map((p) => p.consultant_id));
-  return { competition, leagues, teams, participations, transactions, totals, referrals, decisions, portfolio, consultants: consultants.filter((c) => ids.has(c.id)) };
+  return { competition, leagues, teams, participations, transactions, totals, referrals, decisions, portfolio, office, consultants: consultants.filter((c) => ids.has(c.id)) };
 }
 
 /** Sunucu tarafında doğrulanan güncel sıralama */

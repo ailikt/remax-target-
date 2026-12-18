@@ -11,7 +11,7 @@ import { dateTr, pct, tl } from "@/lib/format";
 import { currentCompetition, getStandings, latestSnapshots } from "@/lib/services/competition";
 import { Celebrations } from "@/components/Celebrations";
 import { AssistantChat } from "@/components/AssistantChat";
-import { cardFileName, cardUrl, celebrationLabel, celebrationMessage, upcomingCelebrations } from "@/lib/celebrations";
+import { cardFileName, cardUrl, celebrationLabel, celebrationMessage, celebrationPeople, upcomingCelebrations } from "@/lib/celebrations";
 import { CardShare } from "@/components/CardShare";
 import { BirthdayPrompt } from "@/components/BirthdayPrompt";
 import { todayIso } from "@/lib/config";
@@ -186,7 +186,7 @@ export default async function PanelPage({ searchParams }: { searchParams: Promis
           </div>
         </section>
 
-        <Celebrations consultants={ds.consultants} today={todayIso()} days={14} />
+        <Celebrations consultants={celebrationPeople(ds)} today={todayIso()} days={14} />
 
         {/* Takım */}
         {team && (

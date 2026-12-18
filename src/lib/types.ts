@@ -62,6 +62,18 @@ export interface Consultant {
   join_date?: string | null;
 }
 
+/** Ofis ekibi: yarışmada yer almayan çalışanlar (yönetici, broker, asistan…); yalnızca kutlamalarda görünür */
+export interface OfficeMember {
+  id: string;
+  full_name: string;
+  title: string | null;
+  photo_url: string | null;
+  birth_date: string | null;
+  join_date: string | null;
+  created_by: string;
+  created_at: string;
+}
+
 /** Portföy durumu: belirli bir tarih itibarıyla aktif ilan ve yarışma dönemindeki toplam yeni portföy */
 export interface PortfolioCount {
   id: string;
@@ -254,4 +266,5 @@ export interface Dataset {
   referrals: Referral[];
   decisions: Decision[];
   portfolio?: PortfolioCount[];
+  office?: OfficeMember[];
 }

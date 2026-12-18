@@ -1,5 +1,5 @@
 import type {
-  AccessEntry, AuditEntry, Competition, PortfolioCount, ResetRequest, Consultant, Decision, ImportBatch, League, Participation, Profile,
+  AccessEntry, AuditEntry, Competition, OfficeMember, PortfolioCount, ResetRequest, Consultant, Decision, ImportBatch, League, Participation, Profile,
   RankingSnapshot, Referral, RevenueTotal, Team, Transaction,
 } from "../types";
 
@@ -19,6 +19,7 @@ export interface Tables {
   access_log: AccessEntry;
   portfolio_counts: PortfolioCount;
   reset_requests: ResetRequest;
+  office_members: OfficeMember;
   profiles: Profile;
 }
 export type TableName = keyof Tables;
