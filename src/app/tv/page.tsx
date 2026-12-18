@@ -7,7 +7,7 @@ import type { CategoryResult, ConsultantStanding, StandingsResult } from "@/lib/
 import { dateTr, tl, tlShort } from "@/lib/format";
 import { currentCompetition, getStandings } from "@/lib/services/competition";
 import { TvStage } from "./TvStage";
-import { celebrationLabel, upcomingCelebrations, whenLabel } from "@/lib/celebrations";
+import { cardUrl, celebrationLabel, upcomingCelebrations, whenLabel } from "@/lib/celebrations";
 import { todayIso } from "@/lib/config";
 import { logAccess } from "@/lib/services/access";
 
@@ -141,20 +141,35 @@ export default async function TvPage({ searchParams }: { searchParams: Promise<{
   // Kutlamalar slaytı: önümüzdeki 7 günde doğum günü / ofis yıldönümü varsa
   const cel = upcomingCelebrations(ds.consultants, todayIso(), 7);
   if (cel.length) {
-    slides.splice(1, 0,
+    slides.splice(cel.some((c) => c.daysUntil === 0) ? 0 : 1, 0,
       <Frame key="kutlama" kicker="RE/MAX Target ailesi" title="Bu Hafta Kutluyoruz" accent="gold" endDate={end}>
-        <div className="grid grid-cols-2 gap-6">
-          {cel.slice(0, 8).map((c) => (
-            <div key={c.consultantId + c.kind} className={`flex items-center gap-6 rounded-2xl border px-8 py-6 ${c.daysUntil === 0 ? "border-gold-500 bg-gold-500/10" : "border-white/10 bg-white/[.04]"}`}>
-              <div className="text-6xl">{c.kind === "birthday" ? "🎂" : "🎉"}</div>
-              <Avatar name={c.name} url={c.photoUrl} size={88} />
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-4xl font-bold">{c.name}</div>
-                <div className="text-2xl text-gold-300">{celebrationLabel(c)} · {whenLabel(c.daysUntil)}</div>
-              </div>
+        {(() => {
+          const allToday = cel.filter((c) => c.daysUntil === 0);
+          const todays = allToday.slice(0, 3); // en fazla 3 kart yan yana
+          const cardSize = todays.length >= 3 ? 540 : 620;
+          // Kart gösterilemeyen bugünküler + yaklaşanlar listede
+          const rest = [...allToday.slice(3), ...cel.filter((c) => c.daysUntil !== 0)].slice(0, todays.length >= 3 ? 0 : todays.length ? 4 : 8);
+          return (
+            <div className="flex gap-10">
+              {todays.map((c) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img key={c.consultantId + c.kind} src={cardUrl(c, keyOk ? sp.key : undefined)} alt={c.name} width={cardSize} height={cardSize} className="rounded-3xl border-2 border-gold-500 shadow-gold" />
+              ))}
+              {rest.length > 0 && <div className={`grid flex-1 content-start gap-5 ${todays.length ? "grid-cols-1" : "grid-cols-2"}`}>
+                {rest.map((c) => (
+                  <div key={c.consultantId + c.kind} className="flex items-center gap-6 rounded-2xl border border-white/10 bg-white/[.04] px-8 py-5">
+                    <div className="text-5xl">{c.kind === "birthday" ? "🎂" : "🎉"}</div>
+                    <Avatar name={c.name} url={c.photoUrl} size={72} />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-3xl font-bold">{c.name}</div>
+                      <div className="text-2xl text-gold-300">{celebrationLabel(c)} · {whenLabel(c.daysUntil)}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>}
             </div>
-          ))}
-        </div>
+          );
+        })()}
       </Frame>,
     );
   }

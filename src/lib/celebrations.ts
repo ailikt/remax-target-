@@ -39,6 +39,39 @@ export function upcomingCelebrations(consultants: Consultant[], today: string, d
   return out.sort((a, b) => a.daysUntil - b.daysUntil || a.name.localeCompare(b.name, "tr"));
 }
 
+/** Kutlama kartı görselinin adresi */
+export const cardUrl = (c: Pick<Celebration, "consultantId" | "kind">, key?: string) =>
+  `/api/kutlama/${c.consultantId}?tur=${c.kind === "birthday" ? "dogum" : "yildonumu"}${key ? `&key=${encodeURIComponent(key)}` : ""}`;
+export const cardFileName = (c: Pick<Celebration, "name" | "kind">) =>
+  `${c.kind === "birthday" ? "dogum-gunu" : "yildonumu"}-${c.name.toLocaleLowerCase("tr").replace(/ı/g, "i").replace(/ğ/g, "g").replace(/ü/g, "u").replace(/ş/g, "s").replace(/ö/g, "o").replace(/ç/g, "c").replace(/[^a-z0-9]+/g, "-")}.png`;
+
 export const celebrationLabel = (c: Celebration) =>
   c.kind === "birthday" ? "Doğum günü" : `Ofisimizde ${c.years}. yıl`;
 export const whenLabel = (n: number) => (n === 0 ? "Bugün" : n === 1 ? "Yarın" : `${n} gün sonra`);
+
+/** Deterministik seçim: aynı kişi + aynı yıl için hep aynı mesaj */
+function pick<T>(arr: T[], seed: string): T {
+  let h = 0;
+  for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return arr[h % arr.length];
+}
+
+/** Kartta ve panelde görünen kutlama metni */
+export function celebrationMessage(kind: "birthday" | "anniversary", years: number | null, seed: string): string {
+  if (kind === "birthday") {
+    return pick([
+      "Yeni yaşında sağlık, mutluluk ve bol satışlı günler dileriz!",
+      "Nice mutlu, huzurlu ve başarılarla dolu yıllara!",
+      "Enerjin ve gülüşün ofisimizin en değerli portföyü. İyi ki varsın!",
+      "Yeni yaşın tüm hedeflerine ulaştığın bir yıl olsun!",
+    ], seed);
+  }
+  const n = years ?? 1;
+  if (n === 1) return "İlk yılını birlikte tamamladık! Nice başarılı yıllara, hep birlikte.";
+  if (n % 5 === 0) return `${n} yıllık emeğin, bağlılığın ve başarıların için teşekkür ederiz. Seninle gurur duyuyoruz!`;
+  return pick([
+    `RE/MAX Target ailesinde ${n}. yılın kutlu olsun! Birlikte nice zirvelere.`,
+    `${n} yıldır bu ailenin değerli bir parçasısın. İyi ki bizimlesin!`,
+    `${n}. yılında da hedeflerin büyük, başarıların daim olsun!`,
+  ], seed);
+}

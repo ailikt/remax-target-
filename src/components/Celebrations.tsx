@@ -1,13 +1,20 @@
-import { celebrationLabel, upcomingCelebrations, whenLabel } from "@/lib/celebrations";
+import { cardFileName, cardUrl, celebrationLabel, upcomingCelebrations, whenLabel } from "@/lib/celebrations";
+import { CardShare } from "./CardShare";
 import { dateTr } from "@/lib/format";
 import type { Consultant } from "@/lib/types";
 import { Avatar, SectionTitle } from "./ui";
 
-export function Celebrations({ consultants, today, days = 7, title = "Yaklaşan kutlamalar" }: { consultants: Consultant[]; today: string; days?: number; title?: string }) {
+export function Celebrations({ consultants, today, days = 7, title = "Yaklaşan kutlamalar", showCards = true }: { consultants: Consultant[]; today: string; days?: number; title?: string; showCards?: boolean }) {
   const list = upcomingCelebrations(consultants, today, days);
+  const todays = list.filter((c) => c.daysUntil === 0);
   return (
     <section className="card p-5">
       <SectionTitle kicker={`Önümüzdeki ${days} gün`} title={title} />
+      {showCards && todays.length > 0 && (
+        <div className="mb-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {todays.map((c) => <CardShare key={c.consultantId + c.kind} src={cardUrl(c)} fileName={cardFileName(c)} title={`${c.name} · ${celebrationLabel(c)}`} size={320} />)}
+        </div>
+      )}
       {list.length === 0 ? (
         <p className="text-sm text-white/50">Bu dönemde doğum günü veya ofis yıldönümü yok.</p>
       ) : (

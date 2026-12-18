@@ -11,7 +11,8 @@ import { dateTr, pct, tl } from "@/lib/format";
 import { currentCompetition, getStandings, latestSnapshots } from "@/lib/services/competition";
 import { Celebrations } from "@/components/Celebrations";
 import { AssistantChat } from "@/components/AssistantChat";
-import { upcomingCelebrations } from "@/lib/celebrations";
+import { cardFileName, cardUrl, celebrationLabel, celebrationMessage, upcomingCelebrations } from "@/lib/celebrations";
+import { CardShare } from "@/components/CardShare";
 import { todayIso } from "@/lib/config";
 import { assistantEnabled } from "@/lib/services/assistant";
 
@@ -71,12 +72,16 @@ export default async function PanelPage({ searchParams }: { searchParams: Promis
         {(() => {
           const mine = upcomingCelebrations(ds.consultants.filter((c) => c.id === me.consultantId), todayIso(), 0);
           return mine.map((c) => (
-            <section key={c.kind} className="card-gold flex items-center gap-4 p-5">
-              <div className="text-5xl">{c.kind === "birthday" ? "🎂" : "🎉"}</div>
-              <div>
-                <div className="h-display text-2xl font-bold gold-text">{c.kind === "birthday" ? `İyi ki doğdunuz, ${me.name.split(" ")[0]}!` : `Ofisimizde ${c.years}. yılınız kutlu olsun!`}</div>
-                <div className="text-sm text-white/60">RE/MAX Target ailesi olarak {c.kind === "birthday" ? "yeni yaşınızda" : "birlikte nice yıllara"} başarılar dileriz.</div>
+            <section key={c.kind} className="card-gold grid items-center gap-6 p-5 md:grid-cols-[1fr_auto]">
+              <div className="flex items-center gap-4">
+                <div className="text-5xl">{c.kind === "birthday" ? "🎂" : "🎉"}</div>
+                <div>
+                  <div className="h-display text-2xl font-bold gold-text">{c.kind === "birthday" ? `İyi ki doğdunuz, ${me.name.split(" ")[0]}!` : `Ofisimizde ${c.years}. yılınız kutlu olsun!`}</div>
+                  <div className="text-sm text-white/70">{celebrationMessage(c.kind, c.years, `${c.consultantId}:${c.date.slice(0, 4)}`)}</div>
+                  <div className="mt-1 text-xs text-white/40">Kartınızı indirip paylaşabilirsiniz.</div>
+                </div>
               </div>
+              <div className="w-full md:w-72"><CardShare src={cardUrl(c)} fileName={cardFileName(c)} title={celebrationLabel(c)} size={288} /></div>
             </section>
           ));
         })()}
