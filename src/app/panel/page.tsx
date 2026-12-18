@@ -13,7 +13,9 @@ import { Celebrations } from "@/components/Celebrations";
 import { AssistantChat } from "@/components/AssistantChat";
 import { cardFileName, cardUrl, celebrationLabel, celebrationMessage, celebrationPeople, upcomingCelebrations } from "@/lib/celebrations";
 import { CardShare } from "@/components/CardShare";
-import { BirthdayPrompt } from "@/components/BirthdayPrompt";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { missingProfileFields, PROFILE_SKIP_COOKIE } from "@/lib/profile";
 import { todayIso } from "@/lib/config";
 import { assistantEnabled } from "@/lib/services/assistant";
 
@@ -28,6 +30,10 @@ export default async function PanelPage({ searchParams }: { searchParams: Promis
   // Danışman yalnızca kendi verisini görür; yönetici önizleme için danışman seçebilir
   const consultantId = user.role !== "consultant" ? sp.danisman ?? st.consultants[0]?.consultantId : user.consultant_id;
   const me = st.consultants.find((c) => c.consultantId === consultantId);
+  // Profili eksik danışman girişte önce profil sayfasına yönlendirilir ("Daha sonra" derse 1 gün sorulmaz)
+  const myRow = user.role === "consultant" ? ds.consultants.find((c) => c.id === user.consultant_id) : null;
+  const missing = missingProfileFields(myRow);
+  if (missing.length && !(await cookies()).get(PROFILE_SKIP_COOKIE)) redirect("/profil");
   const snaps = await latestSnapshots(comp.id);
   const prev = snaps[0] ? { label: snaps[0].label, data: snaps[0].data } : null;
   const rules = comp.rules;
@@ -87,16 +93,15 @@ export default async function PanelPage({ searchParams }: { searchParams: Promis
           ));
         })()}
 
-        {/* Doğum günü yoksa danışmandan kendisinin girmesini iste */}
-        {user.role === "consultant" && !ds.consultants.find((c) => c.id === me.consultantId)?.birth_date && (
-          <section className="card flex flex-wrap items-center gap-4 border-gold-500/40 p-5">
-            <div className="text-4xl">🎂</div>
-            <div className="min-w-[220px] flex-1">
-              <div className="h-display text-xl font-bold">Doğum gününüzü kutlayalım!</div>
-              <div className="text-sm text-white/60">Sadece gün ve ay yeterli; yaşınız sorulmaz ve hiçbir yerde gösterilmez.</div>
+        {missing.length > 0 && (
+          <Link href="/profil" className="card flex flex-wrap items-center gap-4 border-gold-500/40 p-4 hover:border-gold-400">
+            <div className="text-3xl">👤</div>
+            <div className="min-w-[200px] flex-1">
+              <div className="font-bold">Profilinizi tamamlayın</div>
+              <div className="text-sm text-white/60">Eksik: {missing.join(", ")}</div>
             </div>
-            <BirthdayPrompt />
-          </section>
+            <span className="btn-gold btn-sm">Tamamla →</span>
+          </Link>
         )}
 
         {/* HERO */}

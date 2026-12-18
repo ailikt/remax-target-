@@ -8,6 +8,7 @@ import { bulkAccountsAction, commonPasswordAction, tempPasswordAction, verifyAct
 import { getStore } from "@/lib/data";
 import { dateTimeTr, displayLogin } from "@/lib/format";
 import { ConsultantForm } from "./ConsultantForm";
+import { missingProfileFields } from "@/lib/profile";
 
 export default async function ConsultantsPage({ searchParams }: { searchParams: Promise<{ q?: string; lig?: string; takim?: string; filtre?: string; silindi?: string }> }) {
   const comp = (await currentCompetition())!;
@@ -19,7 +20,7 @@ export default async function ConsultantsPage({ searchParams }: { searchParams: 
     .filter(({ c }) => c)
     .filter(({ p, c }) =>
       (!q || c.full_name.toLocaleLowerCase("tr").includes(q) || c.code.toLowerCase().includes(q)) && (!sp.lig || p.league_id === sp.lig) && (!sp.takim || p.team_id === sp.takim) &&
-      (!sp.filtre || (sp.filtre === "onaysiz" && p.active_status === "active" && !p.active_verified) || (sp.filtre === "pasif" && p.active_status === "passive") || (sp.filtre === "uygunsuz" && !p.prize_eligible)))
+      (!sp.filtre || (sp.filtre === "onaysiz" && p.active_status === "active" && !p.active_verified) || (sp.filtre === "pasif" && p.active_status === "passive") || (sp.filtre === "uygunsuz" && !p.prize_eligible) || (sp.filtre === "profil" && missingProfileFields(c).length > 0)))
     .sort((a, b) => a.c.code.localeCompare(b.c.code));
   const leagues = [...ds.leagues].sort((a, b) => a.sort_order - b.sort_order);
   const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString();
@@ -115,7 +116,7 @@ export default async function ConsultantsPage({ searchParams }: { searchParams: 
           <select name="lig" defaultValue={sp.lig ?? ""} className="input max-w-[180px]"><option value="">Tüm ligler</option>{leagues.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select>
           <select name="takim" defaultValue={sp.takim ?? ""} className="input max-w-[180px]"><option value="">Tüm takımlar</option>{ds.teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
           <select name="filtre" defaultValue={sp.filtre ?? ""} className="input max-w-[220px]">
-            <option value="">Tüm durumlar</option><option value="onaysiz">Aktiflik onayı bekleyen</option><option value="pasif">Pasif</option><option value="uygunsuz">Ödüle uygun değil</option>
+            <option value="">Tüm durumlar</option><option value="onaysiz">Aktiflik onayı bekleyen</option><option value="pasif">Pasif</option><option value="uygunsuz">Ödüle uygun değil</option><option value="profil">Profili eksik</option>
           </select>
           <button className="btn-gold">Filtrele</button><Link href="/admin/danismanlar" className="btn-ghost">Temizle</Link>
         </form>
@@ -125,7 +126,7 @@ export default async function ConsultantsPage({ searchParams }: { searchParams: 
             <tbody>
               {rows.map(({ p, c, s }) => (
                 <tr key={p.id}>
-                  <td><div className="flex items-center gap-2"><Avatar name={c.full_name} url={c.photo_url} size={30} /><div><div className="font-semibold">{c.full_name}</div><div className="text-[11px] text-white/40">{c.code}</div></div></div></td>
+                  <td><div className="flex items-center gap-2"><Avatar name={c.full_name} url={c.photo_url} size={30} /><div><div className="font-semibold">{c.full_name}</div><div className="text-[11px] text-white/40">{c.code}{c.phone && <> · <a href={`tel:${c.phone.replace(/\s/g, "")}`} className="hover:text-gold-300">{c.phone}</a></>}{c.email && !c.email.endsWith("targetleague.app") && <> · {c.email}</>}</div>{missingProfileFields(c).length > 0 && <div className="text-[11px] text-crimson-400">Profil eksik: {missingProfileFields(c).join(", ")}</div>}</div></div></td>
                   <td>{ds.leagues.find((l) => l.id === p.league_id)?.name ?? <span className="text-crimson-400">Atanmamış</span>}</td>
                   <td>{ds.teams.find((t) => t.id === p.team_id)?.name ?? "—"}{ds.teams.some((t) => t.leader_consultant_id === c.id) && <span className="ml-1 text-gold-400">★</span>}</td>
                   <td>

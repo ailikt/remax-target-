@@ -11,7 +11,7 @@ export async function AppHeader({ user, competitionName }: { user: SessionUser; 
   await logAccess(user, "view");
   const links = user.role !== "consultant"
     ? [["/admin", "Yönetim"], ["/siralama", "Sıralamalar"], ["/panel", "Danışman Görünümü"], ["/tv", "TV Modu"]]
-    : [["/panel", "Panelim"], ["/siralama", "Sıralamalar"], ["/tv", "TV Modu"]];
+    : [["/panel", "Panelim"], ["/profil", "Profilim"], ["/siralama", "Sıralamalar"], ["/tv", "TV Modu"]];
   return (
     <>
     {user.role === "observer" && <Watermark text={`GİZLİ · ${user.display_name} · ${new Date().toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" })}`} />}
@@ -28,7 +28,7 @@ export async function AppHeader({ user, competitionName }: { user: SessionUser; 
           ))}
           {user.role === "viewer" && <span className="badge mx-1 bg-royal-500/20 text-royal-400">Broker · salt okunur</span>}
           {user.role === "observer" && <span className="badge mx-1 bg-white/10 text-white/70">İzleyici</span>}
-          <Link href="/sifre" title="Şifre değiştir" className="mx-2 text-xs text-white/50 hover:text-gold-300"><span className="hidden sm:inline">{user.display_name} · </span>{user.role === "consultant" ? "Hesabım" : "Şifre"}</Link>
+          <Link href="/sifre" title="Şifre değiştir" className="mx-2 text-xs text-white/50 hover:text-gold-300"><span className="hidden sm:inline">{user.display_name} · </span>Şifre</Link>
           <form action={logoutAction}><button className="btn-ghost btn-sm">Çıkış</button></form>
         </nav>
       </div>

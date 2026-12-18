@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { supabasePublicKey } from "./lib/config";
 
-const PROTECTED = ["/admin", "/panel", "/siralama", "/sifre"];
+const PROTECTED = ["/admin", "/panel", "/siralama", "/sifre", "/profil"];
 
 export async function middleware(req: NextRequest) {
   // Sunucu bileşenlerinin mevcut yolu bilmesi için (rol bazlı sayfa kısıtı)
