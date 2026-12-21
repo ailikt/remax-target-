@@ -14,7 +14,7 @@ import { saveConsultant, saveTeam } from "./admin";
 import { todayIso } from "../config";
 import {
   CONSULTANT_IMPORT_KEYS, parseBool as parseYes, parseCount, consonants,
-  TOTALS_COLUMNS, TX_COLUMNS, norm, parseActive, parseAmount, parseBool, parseDate, parseInt0, parseSheet, parseTxStatus,
+  TOTALS_COLUMNS, TX_COLUMNS, MYREMAX_TX_COLUMNS, norm, parseActive, parseAmount, parseBool, parseDate, parseInt0, parseSheet, parseTxStatus,
 } from "./spreadsheet";
 
 export type RowStatus = "update" | "new" | "unchanged" | "duplicate" | "error" | "unmatched";
@@ -128,7 +128,10 @@ export async function previewTotals(competitionId: string, buf: Buffer, fileName
 }
 
 // ---------------------------------------------------------------- İŞLEM AKTARIMI
-export async function previewTransactions(competitionId: string, buf: Buffer, fileName: string): Promise<ImportPreview> {
+export async function previewTransactions(competitionId: string, buf: Buffer, fileName: string, opts?: { vat?: "gross" | "net" }): Promise<ImportPreview> {
+  const my = await parseSheet(buf, fileName, MYREMAX_TX_COLUMNS);
+  if (!my.missing.some((m) => ["Gayrimenkul Danışmanları", "Toplam Hizmet Bedeli (KDV dahil)", "Kod", "İşlem Tarihi"].includes(m)))
+    return previewMyremax(competitionId, buf, fileName, my.rows, opts?.vat ?? "gross");
   const ds = await loadDataset(competitionId);
   const allConsultants = await getStore().list("consultants");
   const { rows, missing } = await parseSheet(buf, fileName, TX_COLUMNS);
@@ -170,6 +173,76 @@ export async function previewTransactions(competitionId: string, buf: Buffer, fi
     pr.payload = { ref, consultantId: person.id, date, amount, status, deed, share, docs, desc: r.desc ? String(r.desc) : null, eligible: el.eligible };
   }
   return { kind: "transactions", fileName, missingColumns: missing, rows: out, summary: summarize(out), duplicateFileOf: await duplicateFile(competitionId, "transactions", fileHash(buf)) };
+}
+
+/**
+ * MyRE/MAX işlem dışa aktarımı. Bir işlemde birden fazla danışman varsa tutar ve işlem sayısı
+ * danışmanlar arasında EŞİT bölünür; her pay ayrı kayıt olur (İşlem No = "Kod/Danışman Kodu"),
+ * böylece aynı dosya tekrar yüklense de hiçbir pay iki kez eklenmez.
+ * MyRE/MAX'te "Onaylandı" durumundaki işlem tamamlanmış, tapusu devredilmiş, ofis payı tahsil edilmiş
+ * ve belgeleri doğrulanmış kabul edilir; diğer durumlar kaydedilir ama ciroya dahil edilmez.
+ */
+async function previewMyremax(competitionId: string, buf: Buffer, fileName: string, rows: Awaited<ReturnType<typeof parseSheet>>["rows"], vat: "gross" | "net"): Promise<ImportPreview> {
+  const ds = await loadDataset(competitionId);
+  const allConsultants = await getStore().list("consultants");
+  const existing = new Set(ds.transactions.map((t) => t.external_ref.trim().toUpperCase()));
+  const seen = new Set<string>();
+  const period = { start: ds.competition.start_date, end: ds.competition.end_date };
+  const byName = new Map(allConsultants.map((c) => [norm(c.full_name), c]));
+  const tokens = (s: string) => s.toLocaleLowerCase("tr").split(/\s+/).map(norm).filter(Boolean);
+  const findPerson = (name: string) => {
+    const exact = byName.get(norm(name));
+    if (exact) return exact;
+    // İkinci ad / soyad farkları: adların tüm parçaları diğerinde geçiyorsa (tek eşleşme varsa) kabul et
+    const t = tokens(name);
+    const cands = allConsultants.filter((c) => { const ct = tokens(c.full_name); return ct.every((x) => t.includes(x)) || t.every((x) => ct.includes(x)); });
+    return cands.length === 1 ? cands[0] : undefined;
+  };
+  const out: PreviewRow[] = [];
+  for (const r of rows) {
+    const kod = String(r.ref ?? "").trim().toUpperCase().replace(/\.0+$/, "");
+    const names = String(r.names ?? "").split(/,|;|\s+ve\s+|\s*&\s*/i).map((x) => x.trim()).filter(Boolean);
+    const date = parseDate(r.date);
+    const gross = parseAmount(r.amount);
+    const amountAll = gross === null ? null : vat === "net" ? Math.round((gross / 1.2) * 100) / 100 : gross;
+    const countAll = parseAmount(r.count) ?? 1;
+    const rawStatus = String(r.status ?? "").trim();
+    const approved = /^onay(land[iı])?$/i.test(norm(rawStatus)) || norm(rawStatus) === "onaylandi";
+    const status = approved ? "completed" : parseTxStatus(r.status) ?? (/redd|iptal/i.test(rawStatus) ? "cancelled" : "pending");
+    const flags = approved;
+    const base = (name: string): PreviewRow => ({ row: r.__row, status: "new", code: kod, name, consultantId: null, messages: [], warnings: [], changes: [] });
+    if (!kod) { const pr = base(names.join(", ")); pr.status = "error"; pr.messages.push("İşlem kodu (Kod) boş"); out.push(pr); continue; }
+    if (!names.length) { const pr = base(""); pr.status = "error"; pr.messages.push("Danışman adı boş"); out.push(pr); continue; }
+    for (const name of names) {
+      const pr = base(name);
+      out.push(pr);
+      if (!date) { pr.status = "error"; pr.messages.push("İşlem tarihi geçersiz"); continue; }
+      if (amountAll === null || amountAll <= 0) { pr.status = "error"; pr.messages.push("Hizmet bedeli geçersiz"); continue; }
+      const person = findPerson(name);
+      const part = person && ds.participations.find((p) => p.consultant_id === person.id);
+      if (!person || !part) { pr.status = "unmatched"; pr.messages.push(person ? "Danışman bu yarışmaya kayıtlı değil" : `“${name}” sistemde bulunamadı (adı Danışmanlar sayfasındakiyle aynı olmalı)`); continue; }
+      const ref = `${kod}/${person.code.toUpperCase()}`;
+      pr.code = ref;
+      pr.consultantId = person.id;
+      pr.name = person.full_name;
+      if (seen.has(ref)) { pr.status = "duplicate"; pr.messages.push(`İşlem ${kod} bu danışman için dosyada tekrar ediyor`); continue; }
+      seen.add(ref);
+      if (existing.has(ref)) { pr.status = "duplicate"; pr.messages.push(`İşlem ${kod} bu danışman için zaten kayıtlı — ikinci kez eklenmez`); continue; }
+      const amount = Math.round((amountAll / names.length) * 100) / 100;
+      const share = countAll / names.length;
+      if (names.length > 1) pr.warnings.push(`Ortak işlem (${names.length} danışman): tutar eşit bölündü`);
+      if (Math.abs(share - 1) > 1e-9) pr.warnings.push(`MyRE/MAX işlem sayısı bu danışman için ${String(share).replace(".", ",")}; sistem işlem olarak 1 sayar`);
+      const el = transactionEligibility({ status, title_deed_transferred: flags, office_share_collected: flags, documents_verified: flags, voided: false, transaction_date: date, amount }, period);
+      const tot = latestTotal(ds.totals, person.id);
+      if (!approved) pr.warnings.push(`MyRE/MAX durumu “${rawStatus || "boş"}” — kaydedilir ama onaylanana kadar ciroya DAHİL EDİLMEZ`);
+      else if (!el.eligible) pr.warnings.push(`Kaydedilir ancak ciroya DAHİL EDİLMEZ: ${el.reasons.join("; ")}`);
+      else if (tot && date <= tot.as_of_date) pr.warnings.push(`${tot.as_of_date} tarihli toplam ciro kaydının kapsamında — ciroya ayrıca eklenmez (çift sayım engeli)`);
+      pr.changes.push({ field: "Ciro", from: null, to: amount });
+      const desc = [`MyRE/MAX ${kod}`, r.type ? String(r.type) : null, r.portfolio ? `Portföy ${r.portfolio}` : null, names.length > 1 ? `Ortak: ${names.join(", ")}` : null, vat === "net" ? "KDV hariç" : "KDV dahil"].filter(Boolean).join(" · ");
+      pr.payload = { ref, consultantId: person.id, date, amount, status, deed: flags, share: flags, docs: flags, desc, eligible: el.eligible };
+    }
+  }
+  return { kind: "transactions", fileName, missingColumns: [], rows: out, summary: summarize(out), duplicateFileOf: await duplicateFile(competitionId, "transactions", fileHash(buf)) };
 }
 
 // ---------------------------------------------------------------- TOPLU DANIŞMAN

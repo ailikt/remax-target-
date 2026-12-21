@@ -203,7 +203,7 @@ export async function previewImportAction(_: ActionState, fd: FormData) {
     const kind = str(fd, "kind");
     const preview = kind === "consultants" ? await previewConsultants(cid, buf, f.name, { asOfDate: str(fd, "as_of_date") || todayIso(), verifiedConfirmation: bool(fd, "confirmed") }) : kind === "totals"
       ? await previewTotals(cid, buf, f.name, { asOfDate: str(fd, "as_of_date") || todayIso(), verifiedConfirmation: bool(fd, "confirmed"), activeVerified: bool(fd, "active_verified") })
-      : await previewTransactions(cid, buf, f.name);
+      : await previewTransactions(cid, buf, f.name, { vat: str(fd, "vat") === "net" ? "net" : "gross" });
     const batch = await createPreviewBatch(actor, cid, buf, preview);
     redirect(`/admin/aktarim?onizleme=${batch.id}`);
   });

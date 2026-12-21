@@ -28,6 +28,18 @@ export const TX_COLUMNS = [
   { key: "desc", header: "Açıklama", width: 30 },
 ] as const;
 
+/** MyRE/MAX "İşlemler" dışa aktarımı (sütun adları MyRE/MAX'teki gibi) */
+export const MYREMAX_TX_COLUMNS = [
+  { key: "ref", header: "Kod" },
+  { key: "portfolio", header: "P. No" },
+  { key: "names", header: "Gayrimenkul Danışmanları" },
+  { key: "status", header: "Durum" },
+  { key: "amount", header: "Toplam Hizmet Bedeli (KDV dahil)" },
+  { key: "type", header: "İşlem Tipi" },
+  { key: "count", header: "İşl. Sy." },
+  { key: "date", header: "İşlem Tarihi" },
+] as const;
+
 export const CONSULTANT_COLUMNS = [
   { key: "code", header: "Danışman Kodu", width: 16 },
   { key: "name", header: "Ad Soyad", width: 26 },
@@ -64,7 +76,9 @@ const ALIASES: Record<string, string[]> = {
   referrals: ["onayllireferanssayisi", "onaylireferanssayisi", "referanssayisi", "referans"],
   ref: ["islemno", "islemnumarasi", "sozlesmeno", "ref"],
   date: ["islemtarihi", "tarih", "tapudevritarihi"],
-  amount: ["ciro", "cirotl", "tutar", "ofiscirosu"],
+  amount: ["ciro", "cirotl", "tutar", "ofiscirosu", "toplamhizmetbedeli", "hizmetbedeli", "toplamhizmetbedelikdvdahil"],
+  names: ["gayrimenkuldanismanlari", "gayrimenkuldanismani", "danismanlar"],
+  count: ["islsy", "islemsayisi", "islsayisi"],
   status: ["durum", "islemdurumu"],
   deed: ["tapudevri", "tapu"],
   share: ["ofispayitahsil", "ofispayi", "ofispayitahsiledildi"],

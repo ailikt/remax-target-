@@ -98,10 +98,13 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
         <div className="card p-5">
           <SectionTitle kicker="Aktarım 2" title="Yeni işlem aktarımı" />
           <p className="mb-3 text-sm text-white/60">Tek tek <b>işlem kayıtları</b> ekler. İşlem No benzersizdir: sistemde veya dosyada tekrar eden işlem ikinci kez eklenmez. Toplam ciro kaydının kapsadığı tarihlerdeki işlemler ciroya ayrıca eklenmez.</p>
+          <p className="mb-3 rounded-lg border border-gold-500/30 bg-gold-500/5 p-2 text-xs text-white/70"><b>MyRE/MAX&apos;ten indirdiğiniz işlem listesini doğrudan yükleyebilirsiniz.</b> Danışmanlar adlarından tanınır; ortak işlemlerde tutar eşit bölünür; yalnızca “Onaylandı” durumundaki işlemler ciroya sayılır; aynı dosya tekrar yüklense de hiçbir işlem iki kez eklenmez.</p>
           <a href="/api/sablon/islem" className="btn-ghost btn-sm mb-4">⬇ İşlem şablonunu indir</a>
           <ActionForm action={previewImportAction} className="space-y-3">
             <input type="hidden" name="kind" value="transactions" />
             <div><label className="label">Dosya (.xlsx / .csv)</label><input name="file" type="file" required accept=".xlsx,.csv,.zip,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" className="input" /></div>
+            <div><label className="label">MyRE/MAX dosyasında tutar</label>
+              <select name="vat" defaultValue="gross" className="input"><option value="gross">Dosyadaki gibi (KDV dahil)</option><option value="net">KDV hariç hesapla (÷ 1,20)</option></select></div>
             <button className="btn-gold">Ön izleme oluştur</button>
           </ActionForm>
         </div>
