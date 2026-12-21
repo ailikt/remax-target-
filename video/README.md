@@ -21,26 +21,41 @@ Altyazılar videoya da gömülüdür (Reels'in çoğu sessiz izlendiği için). 
 | 1 | 0,0–7,5 | Gece göğü, 3B yıldız alanında kamera ileri gider, takımyıldızlar çizilir. "21 Aralık · Yılın en uzun gecesi" |
 | 2 | 7,5–17,4 | Mum ışığında lacivert deri kaplı dilek defteri; dilekler seslendirmeyle aynı anda el yazısı gibi belirir, ışık parçacıkları yükselir |
 | 3 | 17,4–23,2 | 0,6 sn müzik duraksaması → yıldızlar toplanıp kemerli ışık kapısı oluşturur, kamera yaklaşır, gerilim yükselir |
-| 4 | 23,2–29,7 | Kapı kanatları açılır, beyaz-altın ışık patlaması → modern ofiste eğitim/mentorluk sunumu |
-| 5 | 29,7–37,5 | İzmir: altın saatte Kordon, Saat Kulesi, körfez; "Eğitim", "Mentorluk", "Güçlü bir ekip" kartları kelimelerle senkron gelir |
-| 6 | 37,5–45,0 | Kurumsal lacivert, kırmızı-beyaz ışık hüzmeleri, final mesajı ve çağrı; final ekranı ~5 sn sabit kalır |
+| 4 | 23,2–29,7 | Kapı kanatları açılır, beyaz-altın ışık patlaması → modern ofiste eğitim ve mentorluk (fotoğraf) |
+| 5 | 29,7–37,5 | Modern yaşam alanı ve danışman–müşteri görüşmesi (fotoğraf); "İZMİR" başlığı, "Eğitim", "Mentorluk", "Güçlü bir ekip" kartları kelimelerle senkron gelir |
+| 6 | 37,5–45,0 | Kurumsal lacivert, kırmızı-beyaz ışık hüzmeleri, resmî logo, final mesajı ve çağrı; final ekranı ~5 sn sabit kalır |
 
 Renk geçişi: ilk yarı gece mavisi #071A35 + altın #D4B77A; 4. sahneden itibaren RE/MAX kırmızısı #DC1C2E ve beyaz öne çıkar.
 
-## Eksik varlıklar — lütfen okuyun
+## Görsel varlıklar
 
-1. **Resmî RE/MAX Target logosu bu depoda yok.** Logo yeniden çizilmedi veya taklit edilmedi. Final ekranında logo
-   yuvası boş kalıyor; marka adı yalnızca düz yazı olarak ("RE/MAX TARGET İZMİR") yer alıyor.
-   Eklemek için: orijinal dosyayı (şeffaf PNG/SVG) `public/brand/` içine koyun, `src/assets.config.ts` içinde
-   `logo: "brand/dosya-adi.png"` ve `logoAspect` (genişlik/yükseklik) değerlerini girin, `npm run render` çalıştırın.
-   Yerleşim logo için otomatik açılır.
-2. **Gerçek ofis / ekip / eğitim fotoğrafı yok.** 4. ve 5. sahneler kodla çizilmiş temsilî illüstrasyonlardır
-   (kontra ışıkta siluetler, altın saat ışığı, parallax, sığ alan derinliği). Gerçek Target ofisi gibi
-   sunulmamaları için ekranda küçük bir "Temsilî görseldir" ibaresi var. Gerçek fotoğraflar eklendiğinde
-   `assets.config.ts` → `photos.office` (sahne 4) ve `photos.team` (sahne 5, birden çok foto sırayla) alanlarına
-   yazın; sahneler illüstrasyon yerine fotoğrafları Ken Burns + parallax hareketiyle kullanır.
-   Fotoğrafçı ya da stok lisansı olan gerçek görsellerle ilgili ibareyi `RepresentativeNote` bileşeninden kaldırabilirsiniz.
-3. Bu ortamda görsel üretim modeli ya da stok fotoğraf sitelerine erişim yoktu, bu yüzden fotogerçekçi görüntü üretilemedi.
+### Logo
+Resmî RE/MAX Target logosu (müşteriden alınan şeffaf PNG) `public/brand/remax-target-logo.png` dosyasında.
+Dosya hiç değiştirilmedi; yalnızca kenarlardaki boş şeffaf alan kırpıldı. Logodaki mavi "TARGET" yazısı lacivert
+zeminde okunmadığı için final ekranında beyaz, yuvarlak köşeli bir kartın içinde gösteriliyor. Logo daha yüksek
+çözünürlüklü (en az 1000 px) bir dosyayla değiştirilirse daha da keskin görünür.
+
+### Fotoğraflar — temsilî stok görseller
+Gerçek RE/MAX Target ofis ve ekip fotoğrafları depoda yok. Sahne 4 ve 5'te **Unsplash Lisansı** ile kullanılan
+temsilî stok fotoğraflar var. Bu lisans ticari kullanıma ücretsiz izin veriyor, atıf zorunlu değil. Bu fotoğraflar gerçek Target ofisi
+veya ekibi değildir. Bu yüzden ekranda "Temsilî görseldir" ibaresi var:
+
+| Dosya | Sahne | Kaynak |
+|---|---|---|
+| `photos/office-egitim.jpg` | 4 — eğitim / sunum | https://images.unsplash.com/photo-1542744173-8e7e53415bb0 |
+| `photos/office-mentorluk.jpg` | 4 — mentorluk / ekip çalışması | https://images.unsplash.com/photo-1552664730-d307ca884978 |
+| `photos/yasam-alani.jpg` | 5 — modern yaşam alanı | https://images.unsplash.com/photo-1600607687939-ce8a6c25118c |
+| `photos/musteri-gorusmesi.jpg` | 5 — danışman–müşteri görüşmesi | https://images.unsplash.com/photo-1600880292203-757bb62b4baf |
+
+Fotoğraflar Ken Burns zoom/kaydırma, bulanık arka katmanla parallax derinliği, yumuşak geçişler ve videonun
+lacivert/altın paletine uyan renk düzenlemesiyle kullanılıyor (`src/components/PhotoSequence.tsx`).
+Stok fotoğraflar İzmir'de çekilmedi. İzmir vurgusu yazıyla ("İZMİR" başlığı ve final) veriliyor.
+
+**Gerçek fotoğraflarla değiştirmek için:** dosyaları `public/photos/` içine koyun, `src/assets.config.ts` içindeki
+`photos.office` ve `photos.team` listelerini güncelleyin. `focusX` ile dikey kadrajın odak noktasını, `shiftY` ile
+yüzlerin üstteki yazıların altında kalmasını ayarlayabilirsiniz. Sonra `npm run render` çalıştırın. Listeler boş bırakılırsa
+sahneler koddaki illüstrasyonlara (ofis ve İzmir Kordon/Saat Kulesi) geri döner. Gerçek fotoğraflarda
+"Temsilî görseldir" ibaresini `RepresentativeNote` bileşeninden kaldırabilirsiniz.
 
 ## Seslendirme
 
@@ -107,10 +122,12 @@ video/
   src/Main.tsx             ana kompozisyon, sahne sıralaması, geçişler, ses
   src/Cover.tsx            kapak görseli
   src/scenes/              6 sahne
-  src/components/          yıldız alanı, ışık kapısı, ofis, İzmir, metin/altyazı, film greni
+  src/components/          yıldız alanı, ışık kapısı, fotoğraf sekansı, ofis/İzmir illüstrasyonu (yedek), metin/altyazı, film greni
   src/assets.config.ts     logo ve fotoğraf yuvaları
   src/timeline.json        üretilen zaman çizelgesi (elle düzenlemeyin)
   public/audio/            vo/sceneN.wav, music.wav, voiceover.wav
+  public/brand/            resmî logo
+  public/photos/           stok fotoğraflar
   public/textures/         film greni dokuları
   output/                  teslim dosyaları
 ```
@@ -122,7 +139,7 @@ video/
 - Türkçe karakterler: ğ, ş, ı, İ, ö, ü, ç, â tüm fontlarda doğru çiziliyor (kare görüntüleriyle kontrol edildi) — ✔
 - Altyazılar: satır başına en fazla 1 satır, güvenli alan içinde, ekrandaki diğer yazılarla çakışmıyor — ✔
 - Sahne geçişleri: çapraz geçiş + ışık parlaması; 3→4 kapı açılışı kesintisiz — ✔
-- Logo: **eksik** (yukarıya bakın) — ✘
-- Gerçek ofis fotoğrafları: **eksik**, temsilî illüstrasyon kullanıldı — ✘
+- Logo: resmî dosya, değiştirilmeden beyaz kart üzerinde — ✔
+- Fotoğraflar: Unsplash stok fotoğrafları, "Temsilî görseldir" ibaresiyle; gerçek Target ofis fotoğrafı yok — ⚠
 - Ses dinleme kontrolü: bu ortamda hoparlör olmadığından telaffuz kulakla doğrulanamadı; seviye ve zamanlama ölçümle
   doğrulandı. Yayından önce özellikle "Rimaks Targıt" okunuşunu dinleyerek onaylayın.

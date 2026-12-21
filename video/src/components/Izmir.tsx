@@ -1,8 +1,9 @@
 import React from "react";
-import { AbsoluteFill, Img, interpolate, random, staticFile, useCurrentFrame } from "remotion";
+import { AbsoluteFill, random, useCurrentFrame } from "remotion";
 import { ASSETS } from "../assets.config";
 import { C, H, W } from "../theme";
 import { Dust } from "./Atmosphere";
+import { PhotoSequence } from "./PhotoSequence";
 
 /* İzmir Konak Saat Kulesi'nden esinlenen silüet (kamu simgesi; yaklaşık form) */
 const ClockTower: React.FC<{ x: number; base: number; s: number }> = ({ x, base, s }) => (
@@ -49,13 +50,11 @@ export const IzmirScene: React.FC<{ duration: number }> = ({ duration }) => {
   const pan = (k: number) => `translateX(${(0.5 - p) * 90 * k}px)`;
   const hz = 1180;
 
-  const team = ASSETS.photos.team;
-  if (team.length) {
-    const idx = Math.min(team.length - 1, Math.floor(p * team.length));
+  if (ASSETS.photos.team.length) {
     return (
-      <AbsoluteFill style={{ overflow: "hidden", background: C.navy }}>
-        <Img src={staticFile(team[idx])} style={{ width: W, height: H, objectFit: "cover", transform: `scale(${1.08 + p * 0.08}) ${pan(1)}` }} />
-        <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(7,26,53,0.6) 0%, rgba(7,26,53,0.1) 45%, rgba(7,26,53,0.7) 100%)" }} />
+      <AbsoluteFill>
+        <PhotoSequence photos={ASSETS.photos.team} duration={duration} warmth={1.2} />
+        <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(3,12,28,0.82) 0%, rgba(3,12,28,0.45) 42%, rgba(3,12,28,0) 62%, rgba(3,12,28,0.55) 100%)" }} />
       </AbsoluteFill>
     );
   }

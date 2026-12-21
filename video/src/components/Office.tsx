@@ -1,8 +1,9 @@
 import React from "react";
-import { AbsoluteFill, Img, interpolate, random, staticFile, useCurrentFrame } from "remotion";
+import { AbsoluteFill, random, useCurrentFrame } from "remotion";
 import { ASSETS } from "../assets.config";
 import { C, H, W } from "../theme";
 import { Dust } from "./Atmosphere";
+import { PhotoSequence } from "./PhotoSequence";
 
 /* Arkadan aydınlatılmış (kontra ışık) insan siluetleri: detay yerine ışık ve form —
    çizgi film görünümünden kaçınmak için yumuşak kenar + altın kenar ışığı. */
@@ -51,13 +52,8 @@ export const OfficeScene: React.FC<{ duration: number }> = ({ duration }) => {
   const cam = 1.08 + p * 0.1;
   const par = (k: number) => `translateX(${(p - 0.5) * -40 * k}px)`;
 
-  if (ASSETS.photos.office) {
-    return (
-      <AbsoluteFill style={{ overflow: "hidden", background: C.navy }}>
-        <Img src={staticFile(ASSETS.photos.office)} style={{ width: W, height: H, objectFit: "cover", transform: `scale(${cam}) ${par(1)}` }} />
-        <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(7,26,53,0.35) 0%, rgba(7,26,53,0) 30%, rgba(7,26,53,0.55) 100%)" }} />
-      </AbsoluteFill>
-    );
+  if (ASSETS.photos.office.length) {
+    return <PhotoSequence photos={ASSETS.photos.office} duration={duration} />;
   }
 
   const horizon = 930;

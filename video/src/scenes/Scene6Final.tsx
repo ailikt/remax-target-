@@ -60,18 +60,21 @@ export const Scene6Final: React.FC<{ duration: number; lineFrames: { logo: numbe
           <div
             style={{
               position: "absolute",
-              top: SAFE.top + 40,
-              height: 190,
-              width: 190 * ASSETS.logoAspect,
+              top: SAFE.top + 10,
+              padding: "26px 34px",
+              borderRadius: 36,
+              background: "#ffffff",
+              boxShadow: "0 24px 70px rgba(0,0,0,0.45), 0 0 0 1px rgba(212,183,122,0.5)",
               opacity: logoP,
-              transform: `scale(${0.94 + logoP * 0.06})`,
-              filter: `blur(${(1 - logoP) * 10}px) drop-shadow(0 10px 40px rgba(0,0,0,0.35))`,
+              transform: `translateY(${(1 - logoP) * 24}px) scale(${0.94 + logoP * 0.06})`,
+              filter: `blur(${(1 - logoP) * 10}px)`,
             }}
           >
-            <Img src={staticFile(ASSETS.logo!)} style={{ width: "100%", height: "100%", objectFit: "contain" }} />
+            {/* Orijinal logo dosyası, değiştirilmeden; mavi yazılar lacivertte kaybolmasın diye beyaz kart üzerinde */}
+            <Img src={staticFile(ASSETS.logo!)} style={{ display: "block", height: 280, width: 280 * ASSETS.logoAspect }} />
           </div>
         )}
-        <div style={{ position: "absolute", top: hasLogo ? 560 : 470, width: W, display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
+        <div style={{ position: "absolute", top: hasLogo ? 690 : 470, width: W, display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
           <Reveal at={lineFrames.l1} dur={24}>
             <div style={{ fontFamily: FONT.display, fontWeight: 400, fontSize: 64, lineHeight: 1.18, color: "rgba(255,255,255,0.92)" }}>
               2027'yi sadece
@@ -86,7 +89,7 @@ export const Scene6Final: React.FC<{ duration: number; lineFrames: { logo: numbe
             <div style={{ height: 10, width: 300, margin: "30px auto 0", background: C.red, borderRadius: 5, transform: `scaleX(${underline})` }} />
           </Reveal>
           <Reveal at={lineFrames.brand} dur={24} track={0.3}>
-            <div style={{ marginTop: 96, fontFamily: FONT.display, fontWeight: 700, fontSize: 50, letterSpacing: "0.16em", color: C.white }}>
+            <div style={{ marginTop: hasLogo ? 64 : 96, fontFamily: FONT.display, fontWeight: 700, fontSize: 50, letterSpacing: "0.16em", color: C.white }}>
               <span>RE/MAX</span> <span style={{ color: C.white }}>TARGET</span> <span style={{ color: C.goldSoft, fontWeight: 600 }}>İZMİR</span>
             </div>
           </Reveal>

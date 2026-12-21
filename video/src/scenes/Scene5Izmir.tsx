@@ -44,8 +44,8 @@ export const Scene5Izmir: React.FC<{ duration: number; labelFrames: number[] }> 
     <AbsoluteFill>
       <IzmirScene duration={duration} />
       <RepresentativeNote />
-      <div style={{ position: "absolute", left: 0, right: 0, top: SAFE.top + 90, display: "flex", flexDirection: "column", alignItems: "center" }}>
-        <div style={{ opacity: head, transform: `translateY(${(1 - head) * 16}px)`, display: "flex", alignItems: "center", gap: 18, marginBottom: 46 }}>
+      <div style={{ position: "absolute", left: 0, right: 0, top: SAFE.top + 40, display: "flex", flexDirection: "column", alignItems: "center" }}>
+        <div style={{ opacity: head, transform: `translateY(${(1 - head) * 16}px)`, display: "flex", alignItems: "center", gap: 18, marginBottom: 30 }}>
           <div style={{ width: 54, height: 2, background: C.red }} />
           <div style={{ fontFamily: FONT.display, fontWeight: 600, fontSize: 30, letterSpacing: "0.42em", color: C.goldSoft }}>İZMİR</div>
           <div style={{ width: 54, height: 2, background: C.red }} />
@@ -58,9 +58,9 @@ export const Scene5Izmir: React.FC<{ duration: number; labelFrames: number[] }> 
             <div
               key={l}
               style={{
-                width: 700,
-                height: 132,
-                marginBottom: 26,
+                width: 660,
+                height: 112,
+                marginBottom: 18,
                 borderRadius: 20,
                 background: "linear-gradient(90deg, rgba(7,26,53,0.86) 0%, rgba(7,26,53,0.62) 100%)",
                 border: "1px solid rgba(255,255,255,0.16)",
@@ -78,7 +78,7 @@ export const Scene5Izmir: React.FC<{ duration: number; labelFrames: number[] }> 
               <div style={{ marginLeft: 46, marginRight: 30, opacity: 0.95 }}>
                 <Icon kind={i} />
               </div>
-              <div style={{ fontFamily: FONT.display, fontWeight: 600, fontSize: 60, color: C.white, letterSpacing: "0.01em" }}>{l}</div>
+              <div style={{ fontFamily: FONT.display, fontWeight: 600, fontSize: 54, color: C.white, letterSpacing: "0.01em" }}>{l}</div>
               {/* parlama geçişi */}
               <div
                 style={{
