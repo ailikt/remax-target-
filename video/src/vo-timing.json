@@ -1,0 +1,393 @@
+{
+  "voice": "tr-TR-EmelNeural",
+  "scenes": [
+    {
+      "id": "scene1",
+      "display": "Bugün 21 Aralık… Manifestler hazır, dilekler tutuldu, evrene mesajlar gönderildi.",
+      "speak": "Bugün yirmi bir Aralık... Manifestler hazır, dilekler tutuldu, evrene mesajlar gönderildi.",
+      "duration": 6.905,
+      "words": [
+        {
+          "text": "Bugün",
+          "start": 0.04,
+          "end": 0.434
+        },
+        {
+          "text": "yirmi",
+          "start": 0.434,
+          "end": 0.774
+        },
+        {
+          "text": "bir",
+          "start": 0.774,
+          "end": 0.95
+        },
+        {
+          "text": "Aralık",
+          "start": 0.95,
+          "end": 1.344
+        },
+        {
+          "text": "Manifestler",
+          "start": 2.599,
+          "end": 3.305
+        },
+        {
+          "text": "hazır",
+          "start": 3.305,
+          "end": 3.672
+        },
+        {
+          "text": "dilekler",
+          "start": 3.781,
+          "end": 4.351
+        },
+        {
+          "text": "tutuldu",
+          "start": 4.351,
+          "end": 4.895
+        },
+        {
+          "text": "evrene",
+          "start": 5.072,
+          "end": 5.452
+        },
+        {
+          "text": "mesajlar",
+          "start": 5.452,
+          "end": 6.104
+        },
+        {
+          "text": "gönderildi",
+          "start": 6.104,
+          "end": 6.811
+        }
+      ]
+    },
+    {
+      "id": "scene2",
+      "display": "Daha özgür bir kariyer… Daha büyük hedefler… Yeni fırsatlar… Ve kendi başarı hikâyeni yazmak.",
+      "speak": "Daha özgür bir kariyer... Daha büyük hedefler... Yeni fırsatlar... Ve, kendi başarı hikâyeni yazmak.",
+      "duration": 9.418,
+      "words": [
+        {
+          "text": "Daha",
+          "start": 0.04,
+          "end": 0.359
+        },
+        {
+          "text": "özgür",
+          "start": 0.372,
+          "end": 0.825
+        },
+        {
+          "text": "bir",
+          "start": 0.825,
+          "end": 0.944
+        },
+        {
+          "text": "kariyer",
+          "start": 0.944,
+          "end": 1.529
+        },
+        {
+          "text": "Daha",
+          "start": 2.663,
+          "end": 2.955
+        },
+        {
+          "text": "büyük",
+          "start": 2.955,
+          "end": 3.261
+        },
+        {
+          "text": "hedefler",
+          "start": 3.261,
+          "end": 3.886
+        },
+        {
+          "text": "Yeni",
+          "start": 5.003,
+          "end": 5.283
+        },
+        {
+          "text": "fırsatlar",
+          "start": 5.283,
+          "end": 6.04
+        },
+        {
+          "text": "Ve",
+          "start": 7.158,
+          "end": 7.384
+        },
+        {
+          "text": "kendi",
+          "start": 7.41,
+          "end": 7.796
+        },
+        {
+          "text": "başarı",
+          "start": 7.796,
+          "end": 8.208
+        },
+        {
+          "text": "hikâyeni",
+          "start": 8.208,
+          "end": 8.806
+        },
+        {
+          "text": "yazmak",
+          "start": 8.806,
+          "end": 9.285
+        }
+      ]
+    },
+    {
+      "id": "scene3",
+      "display": "Peki… Ya evrenden beklediğin o işaret, tam olarak buysa?",
+      "speak": "Peki... Ya evrenden beklediğin o işaret, tam olarak buysa?",
+      "duration": 5.119,
+      "words": [
+        {
+          "text": "Peki",
+          "start": 0.04,
+          "end": 0.415
+        },
+        {
+          "text": "Ya",
+          "start": 1.559,
+          "end": 1.698
+        },
+        {
+          "text": "evrenden",
+          "start": 1.726,
+          "end": 2.351
+        },
+        {
+          "text": "beklediğin",
+          "start": 2.351,
+          "end": 2.921
+        },
+        {
+          "text": "o",
+          "start": 2.962,
+          "end": 3.087
+        },
+        {
+          "text": "işaret",
+          "start": 3.101,
+          "end": 3.684
+        },
+        {
+          "text": "tam",
+          "start": 3.851,
+          "end": 4.115
+        },
+        {
+          "text": "olarak",
+          "start": 4.115,
+          "end": 4.462
+        },
+        {
+          "text": "buysa",
+          "start": 4.476,
+          "end": 4.948
+        }
+      ]
+    },
+    {
+      "id": "scene4",
+      "display": "Çünkü bazı dileklerin gerçekleşmesi için yıldızların değil, senin harekete geçmen gerekir.",
+      "speak": "Çünkü bazı dileklerin gerçekleşmesi için, yıldızların değil, senin harekete geçmen gerekir.",
+      "duration": 5.757,
+      "words": [
+        {
+          "text": "Çünkü",
+          "start": 0.04,
+          "end": 0.392
+        },
+        {
+          "text": "bazı",
+          "start": 0.392,
+          "end": 0.782
+        },
+        {
+          "text": "dileklerin",
+          "start": 0.782,
+          "end": 1.329
+        },
+        {
+          "text": "gerçekleşmesi",
+          "start": 1.329,
+          "end": 2.188
+        },
+        {
+          "text": "için",
+          "start": 2.188,
+          "end": 2.579
+        },
+        {
+          "text": "yıldızların",
+          "start": 2.761,
+          "end": 3.399
+        },
+        {
+          "text": "değil",
+          "start": 3.399,
+          "end": 3.751
+        },
+        {
+          "text": "senin",
+          "start": 3.907,
+          "end": 4.246
+        },
+        {
+          "text": "harekete",
+          "start": 4.246,
+          "end": 4.701
+        },
+        {
+          "text": "geçmen",
+          "start": 4.701,
+          "end": 5.144
+        },
+        {
+          "text": "gerekir",
+          "start": 5.144,
+          "end": 5.652
+        }
+      ]
+    },
+    {
+      "id": "scene5",
+      "display": "RE/MAX Target'ta eğitim, mentorluk ve güçlü bir ekiple 2027'de kendi başarı hikâyeni yazmaya başla.",
+      "speak": "Rimaks Targıt'ta; eğitim, mentorluk ve güçlü bir ekiple, iki bin yirmi yedide, kendi başarı hikâyeni yazmaya başla.",
+      "duration": 6.979,
+      "words": [
+        {
+          "text": "Rimaks",
+          "start": 0.04,
+          "end": 0.452
+        },
+        {
+          "text": "Targıt'ta",
+          "start": 0.452,
+          "end": 1.052
+        },
+        {
+          "text": "eğitim",
+          "start": 1.277,
+          "end": 1.728
+        },
+        {
+          "text": "mentorluk",
+          "start": 1.802,
+          "end": 2.365
+        },
+        {
+          "text": "ve",
+          "start": 2.365,
+          "end": 2.502
+        },
+        {
+          "text": "güçlü",
+          "start": 2.502,
+          "end": 2.853
+        },
+        {
+          "text": "bir",
+          "start": 2.853,
+          "end": 2.965
+        },
+        {
+          "text": "ekiple",
+          "start": 2.965,
+          "end": 3.427
+        },
+        {
+          "text": "iki",
+          "start": 3.615,
+          "end": 3.84
+        },
+        {
+          "text": "bin",
+          "start": 3.853,
+          "end": 4.015
+        },
+        {
+          "text": "yirmi",
+          "start": 4.015,
+          "end": 4.303
+        },
+        {
+          "text": "yedide",
+          "start": 4.303,
+          "end": 4.69
+        },
+        {
+          "text": "kendi",
+          "start": 4.903,
+          "end": 5.203
+        },
+        {
+          "text": "başarı",
+          "start": 5.203,
+          "end": 5.553
+        },
+        {
+          "text": "hikâyeni",
+          "start": 5.553,
+          "end": 6.053
+        },
+        {
+          "text": "yazmaya",
+          "start": 6.053,
+          "end": 6.428
+        },
+        {
+          "text": "başla",
+          "start": 6.428,
+          "end": 6.84
+        }
+      ]
+    },
+    {
+      "id": "scene6",
+      "display": "Evren mesajını aldı. Şimdi sıra sende.",
+      "speak": "Evren mesajını aldı. Şimdi, sıra sende.",
+      "duration": 4.194,
+      "words": [
+        {
+          "text": "Evren",
+          "start": 0.04,
+          "end": 0.457
+        },
+        {
+          "text": "mesajını",
+          "start": 0.457,
+          "end": 1.017
+        },
+        {
+          "text": "aldı",
+          "start": 1.017,
+          "end": 1.433
+        },
+        {
+          "text": "Şimdi",
+          "start": 2.555,
+          "end": 3.089
+        },
+        {
+          "text": "sıra",
+          "start": 3.18,
+          "end": 3.532
+        },
+        {
+          "text": "sende",
+          "start": 3.532,
+          "end": 4.052
+        }
+      ]
+    }
+  ]
+}

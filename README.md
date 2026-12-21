@@ -175,3 +175,8 @@ supabase/              SQL şeması, RLS ve sezon kurulumu
 tests/                 Kural motoru birim testleri
 scripts/               Uçtan uca test, demo sıfırlama, ilk yönetici
 ```
+
+## Reklam videosu: 21 Aralık Manifest (Reels)
+
+RE/MAX Target İzmir için 45 saniyelik dikey Instagram Reels videosunun düzenlenebilir Remotion projesi
+ve teslim dosyaları `video/` klasöründe. Ayrıntılar için [`video/README.md`](video/README.md).
