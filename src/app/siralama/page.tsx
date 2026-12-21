@@ -9,6 +9,8 @@ import { getStore } from "@/lib/data";
 import type { StandingsResult } from "@/lib/engine/types";
 import { dateTimeTr } from "@/lib/format";
 import { currentCompetition, getStandings, latestSnapshots } from "@/lib/services/competition";
+import { computeBadges } from "@/lib/badges";
+import { BadgeBoard } from "@/components/Badges";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +21,7 @@ const TABS = [
   ["takim", "Takımlar"],
   ["referans", "Referanslar"],
   ["portfoy", "Portföy"],
+  ["rozet", "🏅 Rozetler"],
 ] as const;
 
 export default async function RankingPage({ searchParams }: { searchParams: Promise<{ sekme?: string; q?: string; lig?: string; takim?: string; hafta?: string }> }) {
@@ -31,6 +34,8 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
   const snaps = await latestSnapshots(comp.id);
   const snap = sp.hafta ? await getStore().get("ranking_snapshots", sp.hafta) : null;
   const st: StandingsResult = snap && snap.competition_id === comp.id ? snap.data : live.st;
+  // Rozetler her zaman canlı veriden (yayınlanmış haftalar geçmiş karşılaştırma için)
+  const badges = computeBadges(live.st, snaps.map((x) => x.data));
   const leagues = [...live.ds.leagues].sort((a, b) => a.sort_order - b.sort_order);
   const q = (sp.q ?? "").toLocaleLowerCase("tr");
   const filtered = st.consultants.filter(
@@ -92,7 +97,7 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
         )}
 
         {tab === "ofis" && (
-          <div className="card p-4"><SectionTitle kicker="Tüm ofis" title="Ofis ciro sıralaması" /><LeaderboardTable rows={filtered} highlight={me} /></div>
+          <div className="card p-4"><SectionTitle kicker="Tüm ofis" title="Ofis ciro sıralaması" /><LeaderboardTable rows={filtered} highlight={me} badges={badges} /></div>
         )}
 
         {tab === "lig" && (
@@ -100,7 +105,7 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
             {st.leagues.filter((l) => !sp.lig || l.leagueId === sp.lig).map((l) => (
               <div key={l.key} className={`card border p-4 ${tone(l.color).border}`}>
                 <SectionTitle kicker={`Min. ${l.minRevenue.toLocaleString("tr-TR")} TL · ${l.prize}`} title={l.title} />
-                <LeaderboardTable rows={filtered.filter((c) => c.leagueId === l.leagueId)} highlight={me} show="league" />
+                <LeaderboardTable rows={filtered.filter((c) => c.leagueId === l.leagueId)} highlight={me} show="league" badges={badges} />
               </div>
             ))}
           </div>
@@ -111,6 +116,16 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
             {st.teams.filter((t) => !sp.takim || t.teamId === sp.takim).map((t) => (
               <TeamCard key={t.teamId} t={t} minRevenue={comp.rules.team.minRevenue} minActive={comp.rules.team.minActiveMembers} ratio={comp.rules.team.minTransactingRatio} highlight={st.teamCategory.winnerId === t.teamId} />
             ))}
+          </div>
+        )}
+
+        {tab === "rozet" && (
+          <div className="space-y-4">
+            <div className="card-gold p-5">
+              <SectionTitle kicker="Otomatik kazanılır" title="Rozet vitrini" />
+              <p className="text-sm text-white/70">Rozetler yalnızca doğrulanmış işlemler ve yayınlanan haftalık sıralamalar üzerinden otomatik hesaplanır. Liderlik ve “Yükselen Yıldız” rozetleri sıralama değiştikçe el değiştirir.</p>
+            </div>
+            <BadgeBoard badges={badges} people={live.st.consultants} me={me} />
           </div>
         )}
 

@@ -1,4 +1,6 @@
 import type { CategoryResult, ConsultantStanding, StandingsResult, TeamStanding } from "@/lib/engine/types";
+import { BadgeIcons } from "./Badges";
+import type { EarnedBadge } from "@/lib/badges";
 import { tl, tlShort } from "@/lib/format";
 import { Avatar, Check, Progress, StatusBadge, tone } from "./ui";
 
@@ -42,8 +44,8 @@ export function CategoryCard({ res, st, accent = "gold", icon = "🏆" }: { res:
 }
 
 export function LeaderboardTable({
-  rows, highlight, show = "office", limit,
-}: { rows: ConsultantStanding[]; highlight?: string | null; show?: "office" | "league" | "team"; limit?: number }) {
+  rows, highlight, show = "office", limit, badges,
+}: { rows: ConsultantStanding[]; highlight?: string | null; show?: "office" | "league" | "team"; limit?: number; badges?: Record<string, EarnedBadge[]> }) {
   const list = limit ? rows.slice(0, limit) : rows;
   return (
     <div className="overflow-x-auto">
@@ -71,7 +73,7 @@ export function LeaderboardTable({
                   <div className="flex items-center gap-2">
                     <Avatar name={r.name} url={r.photoUrl} size={30} />
                     <div className="min-w-0">
-                      <div className="truncate font-semibold">{r.name} {r.isTeamLeader && <span title="Takım lideri" className="text-gold-400">★</span>}</div>
+                      <div className="truncate font-semibold">{r.name} {r.isTeamLeader && <span title="Takım lideri" className="text-gold-400">★</span>}{badges && <BadgeIcons list={badges[r.consultantId]} />}</div>
                       <div className="text-[11px] text-white/40">{r.code}{!r.prizeEligible && <span className="ml-1 text-crimson-400">· ödüle uygun değil</span>}</div>
                     </div>
                   </div>

@@ -18,6 +18,8 @@ import { redirect } from "next/navigation";
 import { missingProfileFields, PROFILE_SKIP_COOKIE } from "@/lib/profile";
 import { todayIso } from "@/lib/config";
 import { assistantEnabled } from "@/lib/services/assistant";
+import { BADGES, computeBadges } from "@/lib/badges";
+import { BadgeShelf } from "@/components/Badges";
 
 export const dynamic = "force-dynamic";
 
@@ -48,6 +50,8 @@ export default async function PanelPage({ searchParams }: { searchParams: Promis
   }
 
   const delta = deltaVsSnapshot(st, me.consultantId, prev);
+  const badges = computeBadges(st, snaps.map((x) => x.data));
+  const myBadges = badges[me.consultantId] ?? [];
   const league = ds.leagues.find((l) => l.id === me.leagueId);
   const leagueRes = st.leagues.find((l) => l.leagueId === me.leagueId);
   const leagueRows = st.consultants.filter((c) => c.leagueId === me.leagueId);
@@ -148,6 +152,13 @@ export default async function PanelPage({ searchParams }: { searchParams: Promis
           ))}
         </section>
 
+        {/* Rozetlerim */}
+        <section className="card p-5">
+          <SectionTitle kicker={`${myBadges.length} / ${BADGES.length} rozet`} title="Rozetlerim" />
+          <BadgeShelf earned={myBadges} />
+          <Link href="/siralama?sekme=rozet" className="mt-3 inline-block text-sm text-gold-300 hover:underline">Kimler hangi rozeti kazandı? →</Link>
+        </section>
+
         {/* Portföy */}
         <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <div className="card p-4"><div className="text-[11px] font-semibold uppercase tracking-wider text-white/50">Aktif ilan</div><div className="mt-1 font-display text-2xl font-bold">{me.activeListings ?? "—"}</div><div className="text-xs text-white/40">{me.portfolioAsOf ? `${dateTr(me.portfolioAsOf)} itibarıyla` : "Henüz girilmedi"}</div></div>
@@ -207,7 +218,7 @@ export default async function PanelPage({ searchParams }: { searchParams: Promis
         {/* Lig sıralaması */}
         <section className="card p-5">
           <SectionTitle kicker="Lig sıralaması" title={league?.name ?? "Lig"} right={<Link href="/siralama" className="btn-ghost btn-sm">Tüm sıralamalar →</Link>} />
-          <LeaderboardTable rows={leagueRows} highlight={me.consultantId} show="league" />
+          <LeaderboardTable rows={leagueRows} highlight={me.consultantId} show="league" badges={badges} />
         </section>
 
         {/* İşlemlerim */}
