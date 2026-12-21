@@ -1,5 +1,6 @@
 import ExcelJS from "exceljs";
 import Papa from "papaparse";
+import { readXlsxLite } from "./xlsxLite";
 
 export type Cell = string | number | boolean | Date | null;
 export type SheetRow = { __row: number } & Record<string, Cell>;
@@ -99,21 +100,30 @@ export async function parseSheet(buf: Buffer, fileName: string, keys: readonly {
     const res = Papa.parse<string[]>(text, { skipEmptyLines: true, delimiter: "" });
     matrix = res.data;
   } else if (isXlsx) {
-    const wb = new ExcelJS.Workbook();
-    await wb.xlsx.load(buf as unknown as ArrayBuffer);
-    const ws = wb.worksheets[0];
-    if (!ws) throw new Error("Excel dosyasında sayfa bulunamadı");
-    ws.eachRow({ includeEmpty: false }, (row) => {
-      const vals: Cell[] = [];
-      for (let i = 1; i <= Math.max(row.cellCount, keys.length); i++) {
-        const v = row.getCell(i).value as unknown;
-        if (v && typeof v === "object" && !(v instanceof Date)) {
-          const o = v as { result?: unknown; text?: unknown; richText?: { text: string }[] };
-          vals.push((o.result ?? o.text ?? o.richText?.map((r) => r.text).join("") ?? null) as Cell);
-        } else vals.push((v ?? null) as Cell);
+    try {
+      const wb = new ExcelJS.Workbook();
+      await wb.xlsx.load(buf as unknown as ArrayBuffer);
+      const ws = wb.worksheets[0];
+      if (!ws) throw new Error("no-sheet");
+      ws.eachRow({ includeEmpty: false }, (row) => {
+        const vals: Cell[] = [];
+        for (let i = 1; i <= Math.max(row.cellCount, keys.length); i++) {
+          const v = row.getCell(i).value as unknown;
+          if (v && typeof v === "object" && !(v instanceof Date)) {
+            const o = v as { result?: unknown; text?: unknown; richText?: { text: string }[] };
+            vals.push((o.result ?? o.text ?? o.richText?.map((r) => r.text).join("") ?? null) as Cell);
+          } else vals.push((v ?? null) as Cell);
+        }
+        matrix.push(vals);
+      });
+    } catch {
+      // Standart dışı kaydedilmiş .xlsx (tablet/telefon uygulamaları vb.): yedek okuyucu
+      try {
+        matrix = (await readXlsxLite(buf)).filter((r) => r.some((v) => v !== null && String(v).trim() !== ""));
+      } catch {
+        throw new Error("Dosya Excel (.xlsx) olarak okunamadı. Dosyayı Excel veya Google E-Tablolar'da açıp 'Farklı kaydet / İndir → Microsoft Excel (.xlsx)' ile yeniden kaydedin ya da bana gönderin.");
       }
-      matrix.push(vals);
-    });
+    }
   } else {
     throw new Error("Yalnızca Excel (.xlsx) veya .csv dosyaları desteklenir (eski .xls ise Excel'de 'Farklı Kaydet → .xlsx' yapın)");
   }
