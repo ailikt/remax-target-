@@ -1,0 +1,60 @@
+-- İlan raporları: danışmanın ilanları, ilan faaliyetleri ve mal sahibine gönderilen haftalık raporlar
+create table if not exists public.listings (
+  id uuid primary key default gen_random_uuid(),
+  consultant_id uuid not null references public.consultants(id) on delete cascade,
+  title text not null,
+  portfolio_no text,
+  kind text not null default 'sale' check (kind in ('sale','rent')),
+  district text,
+  price numeric,
+  owner_name text,
+  owner_phone text,
+  auth_start date,
+  auth_end date,
+  status text not null default 'active' check (status in ('active','closed','passive')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists listings_consultant_idx on public.listings(consultant_id);
+
+create table if not exists public.listing_activities (
+  id uuid primary key default gen_random_uuid(),
+  listing_id uuid not null references public.listings(id) on delete cascade,
+  kind text not null,
+  activity_date date not null,
+  quantity numeric,
+  amount numeric,
+  offer_status text,
+  note text,
+  created_by text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists listing_activities_listing_idx on public.listing_activities(listing_id);
+
+create table if not exists public.listing_reports (
+  id uuid primary key default gen_random_uuid(),
+  listing_id uuid not null references public.listings(id) on delete cascade,
+  token text not null unique,
+  period_start date not null,
+  period_end date not null,
+  summary_note text,
+  next_plan text,
+  expires_at timestamptz not null,
+  view_count integer not null default 0,
+  last_viewed_at timestamptz,
+  created_by text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists listing_reports_listing_idx on public.listing_reports(listing_id);
+
+-- Uygulama sunucu tarafında (service role) erişir; doğrudan erişim yalnızca yöneticiye
+alter table public.listings enable row level security;
+alter table public.listing_activities enable row level security;
+alter table public.listing_reports enable row level security;
+drop policy if exists admin_all on public.listings;
+drop policy if exists admin_all on public.listing_activities;
+drop policy if exists admin_all on public.listing_reports;
+create policy admin_all on public.listings for all to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy admin_all on public.listing_activities for all to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy admin_all on public.listing_reports for all to authenticated using (public.is_admin()) with check (public.is_admin());
+grant all on public.listings, public.listing_activities, public.listing_reports to service_role;

@@ -268,3 +268,51 @@ export interface Dataset {
   portfolio?: PortfolioCount[];
   office?: OfficeMember[];
 }
+
+// ---------------------------------------------------------------- İLAN RAPORLARI
+export type ListingKind = "sale" | "rent";
+export type ListingStatus = "active" | "closed" | "passive";
+export interface Listing {
+  id: string;
+  consultant_id: string;
+  title: string;
+  portfolio_no: string | null;
+  kind: ListingKind;
+  district: string | null;
+  price: number | null;
+  owner_name: string | null;
+  /** Yalnızca danışman ve yönetim görür; rapor sayfasında gösterilmez */
+  owner_phone: string | null;
+  auth_start: string | null;
+  auth_end: string | null;
+  status: ListingStatus;
+  created_at: string;
+  updated_at: string;
+}
+export interface ListingActivity {
+  id: string;
+  listing_id: string;
+  kind: string;
+  activity_date: string;
+  quantity: number | null;
+  amount: number | null;
+  offer_status: "pending" | "rejected" | "countered" | "accepted" | null;
+  note: string | null;
+  created_by: string;
+  created_at: string;
+}
+export interface ListingReport {
+  id: string;
+  listing_id: string;
+  /** Mal sahibine gönderilen tahmin edilemez bağlantı anahtarı */
+  token: string;
+  period_start: string;
+  period_end: string;
+  summary_note: string | null;
+  next_plan: string | null;
+  expires_at: string;
+  view_count: number;
+  last_viewed_at: string | null;
+  created_by: string;
+  created_at: string;
+}

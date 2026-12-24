@@ -10,8 +10,8 @@ import { isDemo } from "@/lib/config";
 export async function AppHeader({ user, competitionName }: { user: SessionUser; competitionName?: string }) {
   await logAccess(user, "view");
   const links = user.role !== "consultant"
-    ? [["/admin", "Yönetim"], ["/siralama", "Sıralamalar"], ["/panel", "Danışman Görünümü"], ["/tv", "TV Modu"]]
-    : [["/panel", "Panelim"], ["/profil", "Profilim"], ["/siralama", "Sıralamalar"], ["/tv", "TV Modu"]];
+    ? [["/admin", "Yönetim"], ["/siralama", "Sıralamalar"], ["/panel", "Danışman Görünümü"], ...(user.role === "observer" ? [] : [["/ilanlar", "İlanlar"]]), ["/tv", "TV Modu"]]
+    : [["/panel", "Panelim"], ["/ilanlar", "İlanlarım"], ["/siralama", "Sıralamalar"], ["/profil", "Profilim"], ["/tv", "TV Modu"]];
   return (
     <>
     {user.role === "observer" && <Watermark text={`GİZLİ · ${user.display_name} · ${new Date().toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" })}`} />}
