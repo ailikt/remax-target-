@@ -12,6 +12,9 @@ import { currentCompetition } from "@/lib/services/competition";
 import { listListings } from "@/lib/services/listings";
 import { addDays } from "@/lib/listings";
 import { todayIso } from "@/lib/config";
+import { headers } from "next/headers";
+import { isSunday, remindersByConsultant, reminderText } from "@/lib/reportReminders";
+import { waNumber } from "@/lib/listings";
 import { addFromLinkAction, saveListingAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +34,10 @@ export default async function ListingsPage({ searchParams }: { searchParams: Pro
   const rows = all
     .filter((l) => (!sp.danisman || l.consultant_id === sp.danisman) && (sp.durum ? l.status === sp.durum : l.status !== "passive"))
     .sort((a, b) => (a.status === b.status ? (a.updated_at < b.updated_at ? 1 : -1) : a.status === "active" ? -1 : 1));
+  const today = todayIso();
+  const reminders = staff ? remindersByConsultant(all, reports, consultants, today) : [];
+  const h = await headers();
+  const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
   const dueCount = rows.filter((l) => l.status === "active" && (!lastReport(l.id) || lastReport(l.id).created_at.slice(0, 10) < weekAgo)).length;
 
   return (
@@ -43,6 +50,29 @@ export default async function ListingsPage({ searchParams }: { searchParams: Pro
             <p className="text-sm text-white/70">İlanınız için yaptığınız her işi (çekim, paylaşım, yer gösterme, arama, teklif…) kaydedin; haftalık raporu tek dokunuşla oluşturup mal sahibine WhatsApp ile gönderin.</p>
             {dueCount > 0 && <div className="mt-3 rounded-lg border border-gold-500/40 bg-gold-500/10 px-3 py-2 text-sm text-gold-200">📋 {dueCount} aktif ilanın bu hafta raporu henüz gönderilmedi.</div>}
           </section>
+
+          {staff && reminders.length > 0 && (
+            <section id="hatirlatma" className={`card p-5 ${isSunday(today) ? "ring-2 ring-crimson-500/50" : ""}`}>
+              <SectionTitle kicker={isSunday(today) ? "Bugün pazar · haftalık hatırlatma" : "Pazar hatırlatması"} title="Raporu eksik danışmanlar" />
+              <p className="-mt-2 mb-3 text-sm text-white/60">Son 7 günde mal sahibine raporu gönderilmemiş aktif ilanlar. Danışmanlar pazar günü siteye girince ekranın üstünde de uyarı görür; buradan WhatsApp ile ayrıca hatırlatabilirsiniz.</p>
+              <div className="divide-y divide-white/5">
+                {reminders.map(({ consultant: c, listings: ls }) => {
+                  const wa = waNumber(c.phone);
+                  return (
+                    <div key={c.id} className="flex flex-wrap items-center gap-3 py-2.5">
+                      <div className="min-w-0 flex-1">
+                        <div className="font-semibold">{c.full_name} <span className="badge ml-1 bg-crimson-500/20 text-crimson-200">{ls.length} ilan</span></div>
+                        <div className="truncate text-xs text-white/50">{ls.map((l) => l.title).join(" · ")}</div>
+                      </div>
+                      {wa
+                        ? <a href={`https://wa.me/${wa}?text=${encodeURIComponent(reminderText(c, ls, origin))}`} target="_blank" rel="noopener noreferrer" className="rounded-full bg-[#25d366] px-3 py-1.5 text-xs font-bold text-white">💬 WhatsApp ile hatırlat</a>
+                        : <span className="text-xs text-white/40">Telefonu yok (profil eksik)</span>}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
 
           {staff && (
             <form className="card flex flex-wrap items-end gap-2 p-3 text-sm">
