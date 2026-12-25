@@ -3,6 +3,7 @@ import { getStore } from "../data";
 import { todayIso } from "../config";
 import type { SessionUser } from "../auth/session";
 import type { Listing, ListingActivity, ListingReport, ListingStat } from "../types";
+import { fetchListingLink, type LinkInfo } from "./listingLink";
 import { ACTIVITY_KINDS, COUNTERS, MARKETING_TASKS, NOTE_FIELDS, PLATFORMS, addDays } from "../listings";
 import { normalizePhone } from "../profile";
 import { audit } from "./audit";
@@ -262,4 +263,47 @@ export async function saveWeekly(u: SessionUser, fd: FormData) {
   if (acts.length) { await s.insert("listing_activities", acts); actCount = acts.length; }
   if (!statCount && !actCount) fail("Kaydedilecek bir bilgi girmediniz");
   return { statCount, actCount };
+}
+
+/** Linkten gelen portal bilgisini ilanın platform tablosuna yazar (yalnızca ilan no, sayaçlara dokunmaz) */
+async function recordLinkRef(u: SessionUser, listingId: string, info: LinkInfo) {
+  const s = getStore();
+  const ref = info.ref ?? info.url;
+  const today = todayIso();
+  const existing = (await s.list("listing_stats", { listing_id: listingId }).catch(() => [] as ListingStat[])).filter((x) => x.platform === info.platform);
+  const sameDay = existing.find((x) => x.as_of === today);
+  if (sameDay) await s.update("listing_stats", sameDay.id, { ref });
+  else {
+    const last = existing.sort((a, b) => (a.as_of < b.as_of ? -1 : 1)).at(-1);
+    await s.insert("listing_stats", [{ id: crypto.randomUUID(), listing_id: listingId, as_of: today, platform: info.platform, ref, views: last?.views ?? null, favorites: last?.favorites ?? null, messages: last?.messages ?? null, note: last?.note ?? null, created_by: u.id, created_at: now() }]);
+  }
+}
+
+/** İlan linkinden yeni ilan: başlık, fiyat, tür, bölge, portföy no otomatik; mal sahibi bilgileri formdan */
+export async function addListingFromLink(u: SessionUser, fd: FormData, fetcher: (url: string) => Promise<LinkInfo> = fetchListingLink) {
+  const info = await fetcher(String(fd.get("url") ?? ""));
+  const f = new FormData();
+  for (const k of ["consultant_id", "owner_name", "owner_phone", "auth_start", "auth_end"]) if (fd.get(k)) f.set(k, String(fd.get(k)));
+  f.set("title", info.title ?? "İlan");
+  if (info.portfolio_no) f.set("portfolio_no", info.portfolio_no);
+  if (info.district) f.set("district", info.district);
+  if (info.price) f.set("price", String(info.price));
+  if (info.kind) f.set("kind", info.kind);
+  const l = await saveListing(u, f);
+  await recordLinkRef(u, l.id, info).catch(() => undefined);
+  return { listing: l, info };
+}
+
+/** Var olan ilana başka bir portalın linkini ekler; boş alanları linkten tamamlar */
+export async function attachListingLink(u: SessionUser, fd: FormData, fetcher: (url: string) => Promise<LinkInfo> = fetchListingLink) {
+  const id = text(fd.get("listing_id"), 60) ?? fail("İlan bulunamadı");
+  const l = await editable(u, id!);
+  const info = await fetcher(String(fd.get("url") ?? ""));
+  const patch: Partial<Listing> = {};
+  if (!l.price && info.price) patch.price = info.price;
+  if (!l.district && info.district) patch.district = info.district;
+  if (!l.portfolio_no && info.portfolio_no) patch.portfolio_no = info.portfolio_no;
+  if (Object.keys(patch).length) await getStore().update("listings", l.id, { ...patch, updated_at: now() });
+  await recordLinkRef(u, l.id, info);
+  return { info, filled: Object.keys(patch) };
 }

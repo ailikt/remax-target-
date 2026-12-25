@@ -12,7 +12,7 @@ import { currentCompetition } from "@/lib/services/competition";
 import { listListings } from "@/lib/services/listings";
 import { addDays } from "@/lib/listings";
 import { todayIso } from "@/lib/config";
-import { saveListingAction } from "./actions";
+import { addFromLinkAction, saveListingAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 const STATUS: Record<string, [string, string]> = { active: ["Aktif", "bg-emerald-500/15 text-emerald-300"], closed: ["Satıldı / kiralandı", "bg-gold-500/20 text-gold-200"], passive: ["Pasif", "bg-white/10 text-white/60"] };
@@ -77,13 +77,33 @@ export default async function ListingsPage({ searchParams }: { searchParams: Pro
           </section>
 
           {user.role !== "viewer" && (
-            <section className="card p-5">
-              <SectionTitle kicker="Yeni" title="İlan ekle" />
+            <section className="card-gold p-5">
+              <SectionTitle kicker="En hızlısı" title="🔗 Linkten ilan ekle" />
+              <p className="-mt-2 mb-3 text-sm text-white/60">RE/MAX, Hepsi Emlak, Emlak Jet veya sahibinden.com ilan linkini yapıştırın; başlık, fiyat, satılık/kiralık, bölge ve ilan no otomatik dolar. Mal sahibi bilgileri portallarda olmadığı için onları siz yazın.</p>
+              <ActionForm action={addFromLinkAction} className="space-y-3">
+                {user.role === "admin" && (
+                  <div><label className="label" htmlFor="lk-c">Danışman</label><select id="lk-c" name="consultant_id" required defaultValue="" className="input"><option value="" disabled>— Seçin —</option>{[...consultants].sort((a, b) => a.full_name.localeCompare(b.full_name, "tr")).map((c) => <option key={c.id} value={c.id}>{c.full_name}</option>)}</select></div>
+                )}
+                <div><label className="label" htmlFor="lk-url">İlan linki</label><input id="lk-url" name="url" type="url" inputMode="url" required placeholder="https://www.hepsiemlak.com/…" className="input" /></div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <div><label className="label" htmlFor="lk-on">Mal sahibinin adı</label><input id="lk-on" name="owner_name" maxLength={120} placeholder="Ör. Gülsüm Turgut" className="input" /></div>
+                  <div><label className="label" htmlFor="lk-op">Mal sahibinin telefonu</label><input id="lk-op" name="owner_phone" type="tel" inputMode="tel" placeholder="0532 123 45 67" className="input" /></div>
+                  <div><label className="label" htmlFor="lk-as">Yetki başlangıcı</label><input id="lk-as" name="auth_start" type="date" className="input" /></div>
+                  <div><label className="label" htmlFor="lk-ae">Yetki bitişi</label><input id="lk-ae" name="auth_end" type="date" className="input" /></div>
+                </div>
+                <button className="btn-gold">🔗 Linkten ekle</button>
+              </ActionForm>
+            </section>
+          )}
+
+          {user.role !== "viewer" && (
+            <details className="card p-5">
+              <summary className="cursor-pointer font-semibold">✍️ Elle ilan ekle</summary>
               <ActionForm action={saveListingAction} className="space-y-3">
                 <ListingFields consultants={user.role === "admin" ? [...consultants].sort((a, b) => a.full_name.localeCompare(b.full_name, "tr")).map((c) => ({ id: c.id, name: c.full_name })) : undefined} />
                 <button className="btn-gold">İlanı ekle</button>
               </ActionForm>
-            </section>
+            </details>
           )}
         </main>
       </ReadOnlyProvider>

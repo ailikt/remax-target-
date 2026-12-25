@@ -50,3 +50,16 @@ export async function revokeReportAction(_: ListingState, fd: FormData) {
 export async function saveWeeklyAction(_: ListingState, fd: FormData) {
   return run(async (u) => { const r = await L.saveWeekly(u, fd); return `Haftalık güncelleme kaydedildi ✓ (${r.statCount} platform, ${r.actCount} kayıt)`; });
 }
+export async function addFromLinkAction(_: ListingState, fd: FormData) {
+  let created: string | null = null;
+  const r = await run(async (u) => { const { listing } = await L.addListingFromLink(u, fd); created = listing.id; return "İlan linkten eklendi."; });
+  if (created) redirect(`/ilanlar/${created}?link=1`);
+  return r;
+}
+export async function attachLinkAction(_: ListingState, fd: FormData) {
+  return run(async (u) => {
+    const { info, filled } = await L.attachListingLink(u, fd);
+    const names: Record<string, string> = { price: "fiyat", district: "bölge", portfolio_no: "portföy no" };
+    return `Link eklendi ✓ (${info.platform}${info.ref ? ` · ${info.ref}` : ""})${filled.length ? ` · tamamlanan: ${filled.map((f) => names[f]).join(", ")}` : ""}`;
+  });
+}

@@ -65,6 +65,15 @@ describe("ilan raporları", () => {
     expect(mp.items[0].stats.rows.find((x) => x.platform.id === "hepsiemlak")!.viewsDiff).toBe(32);
     expect(mp.items[0].activities.filter((a) => a.kind === "whatsapp")[0].quantity).toBe(23);
 
+    // Linkten ekleme (ağ yerine sahte okuyucu)
+    const fake = async (url: string) => ({ url, platform: url.includes("emlakjet") ? "emlakjet" : "hepsiemlak", title: "Bostanlı Satılık 3+1", price: 8500000, kind: "sale" as const, district: "İzmir, Karşıyaka", portfolio_no: null, ref: url.includes("emlakjet") ? "19699860" : "134354-3338" });
+    const { listing: ll } = await L.addListingFromLink(u1, form({ url: "https://www.hepsiemlak.com/x/134354-3338", owner_name: "Gülsüm", owner_phone: "05321112233" }), fake);
+    expect(ll).toMatchObject({ title: "Bostanlı Satılık 3+1", price: 8500000, district: "İzmir, Karşıyaka", owner_name: "Gülsüm", consultant_id: c1.id });
+    await L.attachListingLink(u1, form({ listing_id: ll.id, url: "https://www.emlakjet.com/ilan/x-19699860" }), fake);
+    const refs = (await getStore().list("listing_stats", { listing_id: ll.id })).map((x) => `${x.platform}:${x.ref}`).sort();
+    expect(refs).toEqual(["emlakjet:19699860", "hepsiemlak:134354-3338"]);
+    await expect(L.attachListingLink(u2, form({ listing_id: ll.id, url: "https://www.emlakjet.com/ilan/x-1" }), fake)).rejects.toThrow(/yetki/);
+
     await L.revokeReport(u1, r.id);
     expect(await L.publicReport(r.token)).toBeNull();
 

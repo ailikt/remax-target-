@@ -16,12 +16,13 @@ import { dateTimeTr, dateTr, tl } from "@/lib/format";
 import { addDays, kindOf, OFFER_STATUS, summarize, waNumber } from "@/lib/listings";
 import { currentCompetition } from "@/lib/services/competition";
 import { canEdit, loadListing } from "@/lib/services/listings";
-import { addActivityAction, createReportAction, deleteActivityAction, deleteListingAction, revokeReportAction, saveListingAction, saveWeeklyAction } from "../actions";
+import { addActivityAction, createReportAction, deleteActivityAction, deleteListingAction, revokeReportAction, saveListingAction, saveWeeklyAction, attachLinkAction } from "../actions";
 import type { ListingStat } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-export default async function ListingPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ListingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ link?: string }> }) {
+  const fromLink = (await searchParams).link === "1";
   const user = await requireUser();
   if (user.role === "observer") redirect("/admin");
   const { id } = await params;
@@ -74,6 +75,22 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
               <Stat icon="📣" label="Pazarlama" w={week.marketing} t={total.marketing} />
             </div>
           </section>
+
+          {editable && fromLink && (
+            <div className="rounded-xl border border-gold-400/40 bg-gold-500/10 p-4 text-sm">✅ İlan linkten eklendi. Bilgileri kontrol edin; eksik ya da yanlış bir şey varsa en alttaki <b>“İlan bilgilerini düzenle”</b> bölümünden düzeltin.</div>
+          )}
+
+          {editable && (
+            <section className="card p-5">
+              <SectionTitle kicker="Diğer portallar" title="🔗 Başka portal linki ekle" />
+              <p className="-mt-2 mb-3 text-sm text-white/60">Aynı ilanın diğer portallardaki linkini yapıştırın; ilan numarası platform tablosuna yazılır, boş kalan fiyat / bölge / portföy no tamamlanır.</p>
+              <ActionForm action={attachLinkAction} className="flex flex-col gap-2 sm:flex-row" resetOnSuccess>
+                <input type="hidden" name="listing_id" value={l.id} />
+                <input name="url" type="url" inputMode="url" required placeholder="https://www.emlakjet.com/ilan/…" aria-label="Portal linki" className="input flex-1" />
+                <button className="btn-gold shrink-0">Linki ekle</button>
+              </ActionForm>
+            </section>
+          )}
 
           {editable && (
             <section className="card-gold p-5">
