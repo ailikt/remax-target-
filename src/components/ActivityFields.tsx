@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { ACTIVITY_KINDS, OFFER_STATUS } from "@/lib/listings";
 
-const GROUPS: [string, string][] = [["marketing", "Pazarlama"], ["interest", "İlgi"], ["portal", "Portal istatistiği"], ["other", "Diğer"]];
+const GROUPS: [string, string][] = [["marketing", "Pazarlama"], ["interest", "İlgi"], ["notes", "Rapor notu"], ["other", "Diğer"]];
 
 /** Faaliyet türüne göre adet / tutar / teklif durumu alanlarını gösterir */
 export function ActivityFields({ listingId, today }: { listingId: string; today: string }) {

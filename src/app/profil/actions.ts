@@ -41,7 +41,9 @@ export async function saveProfileAction(_: ProfileState, fd: FormData): Promise<
   }
   if (!photo_url) return err("Lütfen bir profil fotoğrafı ekleyin.");
 
-  const after = { birth_date, email, phone, photo_url };
+  const lic = String(fd.get("license_no") ?? "").trim().slice(0, 40);
+  if (lic && !/^[0-9A-Za-z./ -]+$/.test(lic)) return err("Yetki belgesi numarasında yalnızca rakam, harf ve - kullanın.");
+  const after = { birth_date, email, phone, photo_url, ...(lic !== (before.license_no ?? "") ? { license_no: lic || null } : {}) };
   await s.update("consultants", u.consultant_id, after);
   await audit(u, "consultant.profile_self", "consultant", u.consultant_id,
     { birth_date: before.birth_date ?? null, email: before.email, phone: before.phone, photo_url: before.photo_url }, after, null);

@@ -22,7 +22,7 @@ async function shrink(file: File): Promise<File> {
   }
 }
 
-export function ProfileForm({ name, photoUrl, birthDate, email, phone, first }: { name: string; photoUrl: string | null; birthDate: string | null; email: string | null; phone: string | null; first: boolean }) {
+export function ProfileForm({ name, photoUrl, birthDate, email, phone, licenseNo, first }: { name: string; photoUrl: string | null; birthDate: string | null; email: string | null; phone: string | null; licenseNo?: string | null; first: boolean }) {
   const [state, action, pending] = useActionState(saveProfileAction, null);
   const [preview, setPreview] = useState<string | null>(photoUrl);
   const [busy, setBusy] = useState(false);
@@ -80,7 +80,12 @@ export function ProfileForm({ name, photoUrl, birthDate, email, phone, first }: 
         <input id="pf-phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" required defaultValue={phone ?? ""} placeholder="0532 123 45 67" className="input w-full" />
       </div>
 
-      <p className="text-xs text-white/40">E-posta ve telefonunuz yalnızca ofis yönetimi tarafından görülür. Giriş bilgileriniz (kullanıcı adı ve şifre) değişmez.</p>
+      <div>
+        <label className="label" htmlFor="pf-lic">Yetki belgesi no <span className="normal-case text-white/40">(isteğe bağlı)</span></label>
+        <input id="pf-lic" name="license_no" maxLength={40} defaultValue={licenseNo ?? ""} placeholder="Ör. 3504571-046" className="input w-full" />
+      </div>
+
+      <p className="text-xs text-white/40">E-posta, telefon ve yetki belgesi numaranız ofis yönetimi tarafından ve mal sahiplerine gönderdiğiniz ilan raporlarında iletişim bilgisi olarak görünür. Giriş bilgileriniz (kullanıcı adı ve şifre) değişmez.</p>
 
       <Flash msg={state} />
       <div className="flex flex-wrap items-center gap-3">

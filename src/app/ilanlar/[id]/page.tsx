@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { AppHeader } from "@/components/AppHeader";
 import { ActionForm } from "@/components/ActionForm";
 import { ActivityFields } from "@/components/ActivityFields";
+import { WeeklyUpdateFields } from "@/components/WeeklyUpdateFields";
 import { ListingFields } from "@/components/ListingForm";
 import { ReadOnlyProvider } from "@/components/ReadOnly";
 import { ReportShare } from "@/components/ReportShare";
@@ -15,7 +16,8 @@ import { dateTimeTr, dateTr, tl } from "@/lib/format";
 import { addDays, kindOf, OFFER_STATUS, summarize, waNumber } from "@/lib/listings";
 import { currentCompetition } from "@/lib/services/competition";
 import { canEdit, loadListing } from "@/lib/services/listings";
-import { addActivityAction, createReportAction, deleteActivityAction, deleteListingAction, revokeReportAction, saveListingAction } from "../actions";
+import { addActivityAction, createReportAction, deleteActivityAction, deleteListingAction, revokeReportAction, saveListingAction, saveWeeklyAction } from "../actions";
+import type { ListingStat } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +27,13 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
   const { id } = await params;
   const data = await loadListing(user, id);
   if (!data) notFound();
-  const { listing: l, activities, reports } = data;
+  const { listing: l, activities, reports, stats, siblings } = data;
+  const lastStat: Record<string, ListingStat | undefined> = {};
+  for (const st of [...stats].sort((a, b) => (a.as_of < b.as_of ? -1 : 1))) lastStat[st.platform] = st;
+  const sameOwner = (x: typeof l) => (!!l.owner_phone && x.owner_phone === l.owner_phone) || (!!l.owner_name && x.owner_name?.toLocaleLowerCase("tr") === l.owner_name.toLocaleLowerCase("tr"));
+  const PORTALS = ["remax", "sahibinden", "hepsiemlak", "emlakjet"];
+  const portalViews = PORTALS.reduce((t, k) => t + (lastStat[k]?.views ?? 0), 0);
+  const others = [...siblings].filter((x) => x.status === "active" || sameOwner(x)).sort((a, b) => Number(sameOwner(b)) - Number(sameOwner(a)));
   const comp = await currentCompetition();
   const consultant = await getStore().get("consultants", l.consultant_id);
   const editable = canEdit(user, l);
@@ -59,17 +67,28 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
             <div className="mt-1 text-sm text-white/60">{[l.district, l.price ? tl(l.price) : null, consultant?.full_name].filter(Boolean).join(" · ")}</div>
             {(l.owner_name || l.owner_phone) && <div className="mt-2 text-sm text-white/70">Mal sahibi: <b>{l.owner_name ?? "—"}</b>{l.owner_phone && <> · <a className="text-gold-300" href={`tel:${l.owner_phone.replace(/\s/g, "")}`}>{l.owner_phone}</a></>}</div>}
             <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
-              <Stat icon="👁️" label="Görüntülenme (7 gün)" w={week.views} t={total.views} />
-              <Stat icon="📞" label="Arama" w={week.calls} t={total.calls} />
+              <Stat icon="👁️" label="Portal görüntülenme" w={portalViews + total.views} t={portalViews + total.views} />
+              <Stat icon="📞" label="Arama + mesaj (7 gün)" w={week.calls + week.messages + week.whatsapp} t={total.calls + total.messages + total.whatsapp} />
               <Stat icon="🏠" label="Gösterim" w={week.showings} t={total.showings} />
               <Stat icon="💰" label="Teklif" w={week.offers} t={total.offers} />
               <Stat icon="📣" label="Pazarlama" w={week.marketing} t={total.marketing} />
             </div>
           </section>
 
+          {editable && (
+            <section className="card-gold p-5">
+              <SectionTitle kicker="Her hafta tek seferde" title="Haftalık güncelleme" />
+              <p className="-mt-2 mb-4 text-sm text-white/60">Portal sayıları, haftanın ilgisi, yapılan çalışmalar ve notlar tek formda. Doldurduğunuz her şey mal sahibinin raporuna girer.</p>
+              <ActionForm action={saveWeeklyAction} className="space-y-4" resetOnSuccess>
+                <WeeklyUpdateFields listingId={l.id} today={today} last={lastStat} />
+                <button className="btn-gold w-full sm:w-auto">💾 Haftalık güncellemeyi kaydet</button>
+              </ActionForm>
+            </section>
+          )}
+
           <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
             <section className="card p-5">
-              <SectionTitle kicker="Hızlı kayıt" title="Faaliyet ekle" />
+              <SectionTitle kicker="Tek tek kayıt" title="Faaliyet ekle" />
               <ActionForm action={addActivityAction} className="space-y-3" resetOnSuccess>
                 <ActivityFields listingId={l.id} today={today} />
                 <button className="btn-gold w-full sm:w-auto">Kaydet</button>
@@ -84,8 +103,21 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
                   <div><label className="label">Başlangıç</label><input name="period_start" type="date" defaultValue={weekStart} max={today} className="input" /></div>
                   <div><label className="label">Bitiş</label><input name="period_end" type="date" defaultValue={today} max={today} className="input" /></div>
                 </div>
-                <div><label className="label">Bu haftanın değerlendirmesi</label><textarea name="summary_note" rows={3} maxLength={1500} className="input" placeholder="Ör. İlanınız bu hafta yoğun ilgi gördü; iki aile ikinci gösterim istedi." /></div>
-                <div><label className="label">Önümüzdeki hafta planı</label><textarea name="next_plan" rows={2} maxLength={1500} className="input" placeholder="Ör. Cumartesi açık ev, portalda öne çıkarma." /></div>
+                <div><label className="label" htmlFor="rp-sum">Danışmanın genel değerlendirmesi ve yorumu</label><textarea id="rp-sum" name="summary_note" rows={6} maxLength={3000} className="input" placeholder={`Sayın ${l.owner_name ?? "…"},\nBu hafta ilanınızı takip ettim. … için 23 WhatsApp mesajı aldım. Bu görüşmelerden henüz ciddi bir alıcı geri dönüşü gelmedi.\nİlan MyRE/MAX'ta 1.844, Hepsiemlak'ta 627 görüntülenmeye ulaştı.`} /></div>
+                <div><label className="label" htmlFor="rp-next">Sonraki faaliyetler / önümüzdeki hafta planı</label><textarea id="rp-next" name="next_plan" rows={4} maxLength={3000} className="input" placeholder="Ör. İlgilenen adayların bütçesini ve kullanım amacını netleştirip yerinde incelemek isteyenlerle randevu planlayacağım." /></div>
+                {others.length > 0 && (
+                  <div>
+                    <div className="label">Rapora eklenecek diğer ilanlar <span className="normal-case text-white/40">(aynı mal sahibinin portföyü)</span></div>
+                    <div className="max-h-48 space-y-1 overflow-y-auto rounded-xl border border-white/10 p-2">
+                      {others.map((x) => (
+                        <label key={x.id} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-sm hover:bg-white/5">
+                          <input type="checkbox" name="listing_ids" value={x.id} defaultChecked={sameOwner(x)} className="h-4 w-4 accent-[#d4af37]" />
+                          <span className="min-w-0 flex-1 truncate">{x.title}</span>{sameOwner(x) && <span className="text-[10px] text-gold-300">aynı mal sahibi</span>}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 <button className="btn-gold">📋 Raporu oluştur</button>
               </ActionForm>
               <div className="mt-5 space-y-3">
@@ -95,7 +127,7 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
                   return (
                     <div key={r.id} className={`rounded-xl border p-3 ${active ? "border-white/10 bg-white/[.03]" : "border-white/5 opacity-50"}`}>
                       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                        <b>{dateTr(r.period_start)} – {dateTr(r.period_end)}</b>
+                        <b>{dateTr(r.period_start)} – {dateTr(r.period_end)}{r.listing_ids && r.listing_ids.length > 1 ? ` · ${r.listing_ids.length} ilan` : ""}</b>
                         <span className="text-xs text-white/50">{r.view_count > 0 ? `👀 Mal sahibi ${r.view_count} kez açtı · son ${dateTimeTr(r.last_viewed_at)}` : "Henüz açılmadı"}</span>
                       </div>
                       {active ? (

@@ -60,6 +60,8 @@ export interface Consultant {
   birth_date?: string | null;
   /** Ofise katılım tarihi (YYYY-MM-DD) */
   join_date?: string | null;
+  /** Taşınmaz ticareti yetki belgesi no (raporlarda gösterilir) */
+  license_no?: string | null;
 }
 
 /** Ofis ekibi: yarışmada yer almayan çalışanlar (yönetici, broker, asistan…); yalnızca kutlamalarda görünür */
@@ -301,9 +303,26 @@ export interface ListingActivity {
   created_by: string;
   created_at: string;
 }
+/** Portal sayaçları: belirli bir tarihteki birikimli değerler (platform başına) */
+export interface ListingStat {
+  id: string;
+  listing_id: string;
+  as_of: string;
+  platform: string;
+  /** İlan no / bağlantı */
+  ref: string | null;
+  views: number | null;
+  favorites: number | null;
+  messages: number | null;
+  note: string | null;
+  created_by: string;
+  created_at: string;
+}
 export interface ListingReport {
   id: string;
   listing_id: string;
+  /** Aynı mal sahibinin rapora dahil edilen tüm ilanları (ilk eleman = listing_id) */
+  listing_ids?: string[] | null;
   /** Mal sahibine gönderilen tahmin edilemez bağlantı anahtarı */
   token: string;
   period_start: string;

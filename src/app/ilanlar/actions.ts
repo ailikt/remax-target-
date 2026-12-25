@@ -47,3 +47,6 @@ export async function createReportAction(_: ListingState, fd: FormData) {
 export async function revokeReportAction(_: ListingState, fd: FormData) {
   return run(async (u) => { await L.revokeReport(u, String(fd.get("id"))); return "Rapor bağlantısı kapatıldı."; });
 }
+export async function saveWeeklyAction(_: ListingState, fd: FormData) {
+  return run(async (u) => { const r = await L.saveWeekly(u, fd); return `Haftalık güncelleme kaydedildi ✓ (${r.statCount} platform, ${r.actCount} kayıt)`; });
+}

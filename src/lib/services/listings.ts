@@ -2,8 +2,8 @@ import { randomBytes } from "node:crypto";
 import { getStore } from "../data";
 import { todayIso } from "../config";
 import type { SessionUser } from "../auth/session";
-import type { Listing, ListingActivity, ListingReport } from "../types";
-import { ACTIVITY_KINDS, addDays } from "../listings";
+import type { Listing, ListingActivity, ListingReport, ListingStat } from "../types";
+import { ACTIVITY_KINDS, COUNTERS, MARKETING_TASKS, NOTE_FIELDS, PLATFORMS, addDays } from "../listings";
 import { normalizePhone } from "../profile";
 import { audit } from "./audit";
 
@@ -31,10 +31,13 @@ export async function loadListing(u: SessionUser, id: string) {
   const s = getStore();
   const l = await s.get("listings", id);
   if (!l || !canView(u, l)) return null;
-  const [acts, reports] = await Promise.all([s.list("listing_activities", { listing_id: id }), s.list("listing_reports", { listing_id: id })]);
+  const [acts, reports, stats, siblings] = await Promise.all([
+    s.list("listing_activities", { listing_id: id }), s.list("listing_reports", { listing_id: id }),
+    s.list("listing_stats", { listing_id: id }).catch(() => [] as ListingStat[]), s.list("listings", { consultant_id: l.consultant_id }),
+  ]);
   acts.sort((a, b) => (a.activity_date === b.activity_date ? (a.created_at < b.created_at ? 1 : -1) : a.activity_date < b.activity_date ? 1 : -1));
   reports.sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
-  return { listing: l, activities: acts, reports };
+  return { listing: l, activities: acts, reports, stats, siblings: siblings.filter((x) => x.id !== id) };
 }
 
 async function editable(u: SessionUser, id: string) {
@@ -135,8 +138,16 @@ export async function createReport(u: SessionUser, fd: FormData) {
   const period_end = date(fd.get("period_end")) ?? todayIso();
   const period_start = date(fd.get("period_start")) ?? addDays(period_end!, -6);
   if (period_start! > period_end!) fail("Başlangıç tarihi bitişten sonra olamaz");
+  // Aynı mal sahibinin diğer ilanları da aynı rapora eklenebilir (yalnızca aynı danışmanın ilanları)
+  const main = (await getStore().get("listings", listingId!))!;
+  const extra = [];
+  for (const x of fd.getAll("listing_ids").map(String)) {
+    if (x === listingId) continue;
+    const o = await getStore().get("listings", x);
+    if (o && o.consultant_id === main.consultant_id && canEdit(u, o)) extra.push(o.id);
+  }
   const row: ListingReport = {
-    id: crypto.randomUUID(), listing_id: listingId!, token: randomBytes(18).toString("base64url"),
+    id: crypto.randomUUID(), listing_id: listingId!, ...(extra.length ? { listing_ids: [listingId!, ...extra] } : {}), token: randomBytes(18).toString("base64url"),
     period_start: period_start!, period_end: period_end!,
     summary_note: text(fd.get("summary_note"), 1500), next_plan: text(fd.get("next_plan"), 1500),
     expires_at: new Date(Date.now() + REPORT_DAYS * 86400000).toISOString(), view_count: 0, last_viewed_at: null,
@@ -155,19 +166,100 @@ export async function revokeReport(u: SessionUser, id: string) {
   await s.update("listing_reports", id, { expires_at: new Date(Date.now() - 1000).toISOString() });
 }
 
+/** Bir ilanın, tarih itibarıyla platform başına son ve bir önceki sayaçları */
+export function statsAt(stats: ListingStat[], asOf: string) {
+  const dates = [...new Set(stats.filter((x) => x.as_of <= asOf).map((x) => x.as_of))].sort();
+  const cur = dates.at(-1) ?? null;
+  const prev = dates.at(-2) ?? null;
+  const rows = PLATFORMS.map((p) => {
+    // Her platform için o güne kadarki en son kayıt (bazı platformlar her hafta güncellenmeyebilir)
+    const hist = stats.filter((x) => x.platform === p.id && x.as_of <= asOf).sort((a, b) => (a.as_of < b.as_of ? -1 : 1));
+    const last = hist.at(-1) ?? null;
+    const before = last ? [...hist].reverse().find((x) => x.as_of < last.as_of) ?? null : null;
+    const fresh = !!last && last.as_of === cur;
+    return { platform: p, cur: last, viewsDiff: fresh && last?.views != null && before?.views != null ? last.views - before.views : null };
+  });
+  return { curDate: cur, prevDate: prev, rows };
+}
+
 /** Mal sahibinin açtığı rapor (giriş gerektirmez; yalnızca geçerli bağlantı anahtarıyla) */
 export async function publicReport(token: string, opts?: { countView?: boolean }) {
   if (!/^[A-Za-z0-9_-]{20,40}$/.test(token)) return null;
   const s = getStore();
   const [r] = await s.list("listing_reports", { token });
   if (!r || r.expires_at < now()) return null;
-  const l = await s.get("listings", r.listing_id);
-  if (!l) return null;
-  const c = await s.get("consultants", l.consultant_id);
-  const all = await s.list("listing_activities", { listing_id: l.id });
-  const inPeriod = all.filter((a) => a.activity_date >= r.period_start && a.activity_date <= r.period_end)
-    .sort((a, b) => (a.activity_date === b.activity_date ? (a.created_at < b.created_at ? -1 : 1) : a.activity_date < b.activity_date ? -1 : 1));
-  const sinceStart = all.filter((a) => a.activity_date <= r.period_end);
+  const main = await s.get("listings", r.listing_id);
+  if (!main) return null;
+  const c = await s.get("consultants", main.consultant_id);
+  const ids = (Array.isArray(r.listing_ids) && r.listing_ids.length ? r.listing_ids : [r.listing_id]);
+  const items = [];
+  for (const id of ids) {
+    const l = id === main.id ? main : await s.get("listings", id);
+    if (!l || l.consultant_id !== main.consultant_id) continue;
+    const all = await s.list("listing_activities", { listing_id: l.id });
+    const stats = await s.list("listing_stats", { listing_id: l.id }).catch(() => [] as ListingStat[]);
+    const activities = all.filter((a) => a.activity_date >= r.period_start && a.activity_date <= r.period_end)
+      .sort((a, b) => (a.activity_date === b.activity_date ? (a.created_at < b.created_at ? -1 : 1) : a.activity_date < b.activity_date ? -1 : 1));
+    items.push({ listing: l, activities, sinceStart: all.filter((a) => a.activity_date <= r.period_end), stats: statsAt(stats, r.period_end) });
+  }
   if (opts?.countView) await s.update("listing_reports", r.id, { view_count: (r.view_count ?? 0) + 1, last_viewed_at: now() }).catch(() => undefined);
-  return { report: r, listing: l, consultant: c, activities: inPeriod, sinceStart };
+  // Geriye dönük uyumluluk: tek ilanlı alanlar
+  return { report: r, listing: main, consultant: c, activities: items[0]?.activities ?? [], sinceStart: items[0]?.sinceStart ?? [], items };
+}
+
+const int = (v: FormDataEntryValue | null) => {
+  const t = String(v ?? "").replace(/[.\s]/g, "").trim();
+  if (!t) return null;
+  const n = Number(t);
+  return Number.isInteger(n) && n >= 0 && n < 1e9 ? n : fail("Sayılar tam sayı olmalı");
+};
+
+/**
+ * Haftalık toplu güncelleme: portal tablosu + haftanın sayıları + pazarlama işleri + rapor notları tek formda.
+ * Aynı tarihte aynı platform tekrar kaydedilirse eskisinin yerine geçer.
+ */
+export async function saveWeekly(u: SessionUser, fd: FormData) {
+  const listingId = text(fd.get("listing_id"), 60) ?? fail("İlan bulunamadı");
+  await editable(u, listingId!);
+  const s = getStore();
+  const as_of = date(fd.get("as_of")) ?? todayIso();
+  if (as_of! > addDays(todayIso(), 1)) fail("Gelecek tarih girilemez");
+  let statCount = 0, actCount = 0;
+
+  const existing = await s.list("listing_stats", { listing_id: listingId! }).catch(() => [] as ListingStat[]);
+  const newStats: ListingStat[] = [];
+  for (const p of PLATFORMS) {
+    const ref = text(fd.get(`st_${p.id}_ref`), 120);
+    const views = int(fd.get(`st_${p.id}_views`));
+    const favorites = int(fd.get(`st_${p.id}_fav`));
+    const messages = int(fd.get(`st_${p.id}_msg`));
+    const note = text(fd.get(`st_${p.id}_note`), 160);
+    if (ref === null && views === null && favorites === null && messages === null && note === null) continue;
+    for (const old of existing.filter((x) => x.platform === p.id && x.as_of === as_of)) await s.remove("listing_stats", old.id);
+    newStats.push({ id: crypto.randomUUID(), listing_id: listingId!, as_of: as_of!, platform: p.id, ref, views, favorites, messages, note, created_by: u.id, created_at: now() });
+  }
+  if (newStats.length) { await s.insert("listing_stats", newStats); statCount = newStats.length; }
+
+  const acts: ListingActivity[] = [];
+  const mk = (kind: string, extra: Partial<ListingActivity> = {}): ListingActivity => ({
+    id: crypto.randomUUID(), listing_id: listingId!, kind, activity_date: as_of!, quantity: null, amount: null, offer_status: null, note: null, created_by: u.id, created_at: now(), ...extra,
+  });
+  for (const k of COUNTERS) {
+    const q = int(fd.get(`cnt_${k}`));
+    if (q) acts.push(mk(k, { quantity: q, note: text(fd.get(`cnt_${k}_note`), 300) }));
+  }
+  const offerAmount = money(fd.get("offer_amount"));
+  if (offerAmount) {
+    const os = String(fd.get("offer_status") ?? "");
+    acts.push(mk("offer", { amount: offerAmount, offer_status: (["pending", "rejected", "countered", "accepted"].includes(os) ? os : "pending") as ListingActivity["offer_status"], note: text(fd.get("offer_note"), 300) }));
+  }
+  const tasks = new Set(fd.getAll("mk").map(String));
+  for (const k of MARKETING_TASKS) if (tasks.has(k)) acts.push(mk(k, { note: text(fd.get(`mk_${k}_note`), 300) }));
+  for (const n of NOTE_FIELDS) {
+    const t = text(fd.get(`txt_${n.kind}`), 2000);
+    if (t) acts.push(mk(n.kind, { note: t }));
+  }
+  if (acts.length) { await s.insert("listing_activities", acts); actCount = acts.length; }
+  if (!statCount && !actCount) fail("Kaydedilecek bir bilgi girmediniz");
+  return { statCount, actCount };
 }

@@ -41,6 +41,30 @@ describe("ilan raporları", () => {
     expect((await getStore().get("listing_reports", r.id))!.view_count).toBe(1);
     expect(await L.publicReport("yanlis-anahtar-xxxxxxxxxxxx")).toBeNull();
 
+    // Haftalık toplu güncelleme: portal tablosu + sayılar + çoklu pazarlama + notlar
+    const wk = form({ listing_id: l.id, as_of: "2026-12-13", st_remax_ref: "P1", st_remax_views: "1.631", st_hepsiemlak_views: "817" });
+    await L.saveWeekly(u1, wk);
+    const wk2 = form({ listing_id: l.id, as_of: "2026-12-20", st_remax_ref: "P1", st_remax_views: "1663", st_hepsiemlak_views: "849", st_hepsiemlak_fav: "0", st_hepsiemlak_note: "Telefon 2",
+      cnt_call: "5", cnt_showing: "6", cnt_whatsapp: "23", offer_amount: "700.000", offer_status: "countered", txt_feedback: "Fiyatı yüksek buldular", txt_marketing_note: "23 WhatsApp mesajı geldi" });
+    wk2.append("mk", "photo"); wk2.append("mk", "social");
+    const res = await L.saveWeekly(u1, wk2);
+    expect(res).toEqual({ statCount: 2, actCount: 8 });
+    await L.saveWeekly(u1, form({ listing_id: l.id, as_of: "2026-12-20", st_remax_views: "1670" })); // aynı gün düzeltme → üzerine yazar
+    await expect(L.saveWeekly(u1, form({ listing_id: l.id }))).rejects.toThrow(/bilgi/);
+    await expect(L.saveWeekly(u2, wk2)).rejects.toThrow(/yetki/);
+    const l2 = await L.saveListing(u1, form({ title: "İkinci arsa", owner_name: "Ayşe" }));
+    const lOther = await L.saveListing(u2, form({ title: "Başkasının ilanı" }));
+    const multi = form({ listing_id: l.id, period_start: "2026-12-14", period_end: "2026-12-20" });
+    multi.append("listing_ids", l2.id); multi.append("listing_ids", lOther.id);
+    const mr = await L.createReport(u1, multi);
+    const mp = (await L.publicReport(mr.token))!;
+    expect(mp.items.map((x) => x.listing.title)).toEqual(["Test 3+1", "İkinci arsa"]); // başkasının ilanı eklenemez
+    const remax = mp.items[0].stats.rows.find((x) => x.platform.id === "remax")!;
+    expect(remax.cur!.views).toBe(1670);
+    expect(remax.viewsDiff).toBe(39);
+    expect(mp.items[0].stats.rows.find((x) => x.platform.id === "hepsiemlak")!.viewsDiff).toBe(32);
+    expect(mp.items[0].activities.filter((a) => a.kind === "whatsapp")[0].quantity).toBe(23);
+
     await L.revokeReport(u1, r.id);
     expect(await L.publicReport(r.token)).toBeNull();
 

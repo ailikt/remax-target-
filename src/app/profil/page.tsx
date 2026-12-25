@@ -29,7 +29,7 @@ export default async function ProfilePage() {
               {first ? <>Lütfen profilinizi tamamlayın. Eksik: <b className="text-gold-300">{missing.join(", ")}</b></> : "Bilgilerinizi istediğiniz zaman buradan güncelleyebilirsiniz."}
             </p>
           </div>
-          <ProfileForm name={c.full_name} photoUrl={c.photo_url} birthDate={c.birth_date ?? null} email={c.email} phone={c.phone} first={first} />
+          <ProfileForm name={c.full_name} photoUrl={c.photo_url} birthDate={c.birth_date ?? null} email={c.email} phone={c.phone} licenseNo={c.license_no ?? null} first={first} />
         </div>
         {first && (
           <form action={skipProfileAction} className="mt-4 text-center">
