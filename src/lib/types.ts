@@ -335,3 +335,24 @@ export interface ListingReport {
   created_by: string;
   created_at: string;
 }
+
+/** Yıllık performans: yarışmadan bağımsız işlem payı (MyRE/MAX dışa aktarımından) */
+export interface PerformanceDeal {
+  id: string;
+  consultant_id: string;
+  /** "MyRE/MAX Kod / Danışman Kodu" — aynı pay iki kez eklenmez, yeniden yüklemede güncellenir */
+  external_ref: string;
+  deal_date: string;
+  /** Danışmanın payına düşen hizmet bedeli (KDV dahil) */
+  amount: number;
+  /** Danışmanın işlem payı (ortak işlemde 0,5 gibi) */
+  share: number;
+  deal_type: string | null;
+  portfolio_no: string | null;
+  /** approved = MyRE/MAX "Onaylandı" (sayılır); pending / cancelled sayılmaz */
+  status: "approved" | "pending" | "cancelled";
+  partners: string | null;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+}

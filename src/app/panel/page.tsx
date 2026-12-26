@@ -20,6 +20,7 @@ import { todayIso } from "@/lib/config";
 import { assistantEnabled } from "@/lib/services/assistant";
 import { BADGES, computeBadges } from "@/lib/badges";
 import { BadgeShelf } from "@/components/Badges";
+import { yearPerformance } from "@/lib/services/performance";
 
 export const dynamic = "force-dynamic";
 
@@ -52,6 +53,9 @@ export default async function PanelPage({ searchParams }: { searchParams: Promis
   const delta = deltaVsSnapshot(st, me.consultantId, prev);
   const badges = computeBadges(st, snaps.map((x) => x.data));
   const myBadges = badges[me.consultantId] ?? [];
+  const perfYear = todayIso().slice(0, 4);
+  const perf = await yearPerformance(perfYear).catch(() => null);
+  const myPerf = perf?.people.find((p) => p.consultant.id === me.consultantId);
   const league = ds.leagues.find((l) => l.id === me.leagueId);
   const leagueRes = st.leagues.find((l) => l.leagueId === me.leagueId);
   const leagueRows = st.consultants.filter((c) => c.leagueId === me.leagueId);
@@ -151,6 +155,19 @@ export default async function PanelPage({ searchParams }: { searchParams: Promis
             </div>
           ))}
         </section>
+
+        {/* Yıllık performans (yarışmadan bağımsız) */}
+        {perf && perf.total > 0 && myPerf && (
+          <section className="card p-5">
+            <SectionTitle kicker={`${perfYear} · yıllık performans`} title={myPerf.rank ? `Ofiste ${myPerf.rank}. sıradasınız` : "Bu yıl henüz onaylı işleminiz yok"} />
+            <div className="flex flex-wrap items-end gap-6">
+              <div><div className="text-xs text-white/50">Yıllık ciro</div><div className="font-display text-2xl font-bold text-gold-200">{tl(myPerf.revenue)}</div></div>
+              <div><div className="text-xs text-white/50">İşlem</div><div className="font-display text-2xl font-bold">{myPerf.deals.toLocaleString("tr-TR")}</div></div>
+              <div><div className="text-xs text-white/50">Sıralamadaki danışman</div><div className="font-display text-2xl font-bold">{perf.activeSellers}</div></div>
+              <Link href="/performans" className="ml-auto text-sm text-gold-300 hover:underline">Yıllık sıralamanın tamamı →</Link>
+            </div>
+          </section>
+        )}
 
         {/* Rozetlerim */}
         <section className="card p-5">
