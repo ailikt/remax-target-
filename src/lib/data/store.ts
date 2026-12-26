@@ -1,6 +1,6 @@
 import type {
   AccessEntry, AuditEntry, Competition, OfficeMember, PortfolioCount, ResetRequest, Consultant, Decision, ImportBatch, League, Participation, Profile,
-  RankingSnapshot, Referral, RevenueTotal, Team, Transaction, Listing, ListingActivity, ListingReport, ListingStat, PerformanceDeal,
+  RankingSnapshot, Referral, RevenueTotal, Team, Transaction, Listing, ListingActivity, ListingReport, ListingStat, PerformanceDeal, PerformanceSummary,
 } from "../types";
 
 export interface Tables {
@@ -25,6 +25,7 @@ export interface Tables {
   listing_reports: ListingReport;
   listing_stats: ListingStat;
   performance_deals: PerformanceDeal;
+  performance_summaries: PerformanceSummary;
   profiles: Profile;
 }
 export type TableName = keyof Tables;

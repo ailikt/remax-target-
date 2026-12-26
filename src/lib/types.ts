@@ -356,3 +356,30 @@ export interface PerformanceDeal {
   created_at: string;
   updated_at: string;
 }
+
+/** Yıllık performans: MyRE/MAX "danışman performans raporu" satırı (yıl başına son yükleme geçerli) */
+export interface PerformanceSummary {
+  id: string;
+  year: string;
+  /** Raporun hangi tarihe kadarki verileri kapsadığı */
+  as_of: string;
+  name: string;
+  consultant_id: string | null;
+  role: string | null;
+  office_join: string | null;
+  office_left: string | null;
+  sale_revenue: number;
+  rent_revenue: number;
+  total_revenue: number;
+  deal_count: number;
+  listed_sale: number;
+  listed_rent: number;
+  listed_total: number;
+  sold: number;
+  rented: number;
+  closed_total: number;
+  report_count: number;
+  review_count: number;
+  created_by: string;
+  created_at: string;
+}

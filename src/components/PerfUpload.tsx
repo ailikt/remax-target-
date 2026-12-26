@@ -9,7 +9,7 @@ const LABEL: Record<string, [string, string]> = {
   unmatched: ["Eşleşmedi", "bg-gold-500/20 text-gold-300"], error: ["Hata", "bg-crimson-500/20 text-crimson-400"],
 };
 
-export function PerfUpload() {
+export function PerfUpload({ year, today }: { year: string; today: string }) {
   const ref = useRef<HTMLFormElement>(null);
   const [state, setState] = useState<PerfState>(null);
   const [pending, start] = useTransition();
@@ -23,12 +23,35 @@ export function PerfUpload() {
   const rows = p ? p.rows.filter((r) => filter === "all" || r.action === filter) : [];
   return (
     <div className="space-y-4">
-      <form ref={ref} onSubmit={(e) => { e.preventDefault(); send("preview"); }} className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <div className="flex-1"><label className="label" htmlFor="pf-file">MyRE/MAX işlem dökümü (Excel)</label><input id="pf-file" name="file" type="file" accept=".xlsx,.xls,.csv" required className="input" onChange={() => setState(null)} /></div>
+      <form ref={ref} onSubmit={(e) => { e.preventDefault(); send("preview"); }} className="grid gap-3 sm:grid-cols-[2fr_110px_170px_auto] sm:items-end">
+        <div><label className="label" htmlFor="pf-file">MyRE/MAX Excel dosyası</label><input id="pf-file" name="file" type="file" accept=".xlsx,.xls,.csv" required className="input" onChange={() => setState(null)} /></div>
+        <div><label className="label" htmlFor="pf-y">Yıl</label><input id="pf-y" name="year" defaultValue={year} inputMode="numeric" pattern="\d{4}" className="input" onChange={() => setState(null)} /></div>
+        <div><label className="label" htmlFor="pf-d">Rapor tarihi</label><input id="pf-d" name="as_of" type="date" defaultValue={today} className="input" onChange={() => setState(null)} /></div>
         <button className="btn-gold" disabled={pending}>{pending ? "Okunuyor…" : "1 · Önizle"}</button>
       </form>
       {state?.error && <div className="rounded-lg border border-crimson-500/40 bg-crimson-500/10 p-3 text-sm text-crimson-200">{state.error}</div>}
       {state?.ok && <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm text-emerald-300">{state.ok} <Link href="/performans" className="underline">Performans sayfasına git →</Link></div>}
+      {state?.report && (() => {
+        const r = state.report;
+        return (
+          <div className="space-y-3">
+            <p className="rounded-lg border border-royal-500/30 bg-royal-500/10 p-3 text-sm">📋 <b>Danışman performans raporu</b> tanındı · <b>{r.year}</b> yılı, <b>{r.asOf.split("-").reverse().join(".")}</b> itibarıyla · {r.rows.length} danışman · toplam ciro <b className="text-gold-300">{tl(r.total)}</b> · {r.deals.toLocaleString("tr-TR")} işlem.
+              {r.replaces && <> Bu yıl için daha önce yüklenen rapor ({r.replaces.asOf.split("-").reverse().join(".")}) <b>bunun yerine geçecek</b>.</>}</p>
+            {r.unmatched > 0 && <p className="text-xs text-white/60">{r.unmatched} kişi sistemdeki danışman listesinde bulunamadı; yine de sıralamada adıyla görünür (eşleşenler kendi satırını vurgulu görür).</p>}
+            <div className="max-h-[420px] overflow-auto rounded-xl border border-white/10">
+              <table className="table">
+                <thead className="sticky top-0 bg-navy-900"><tr><th>Danışman</th><th>Sistemde</th><th className="text-right">Toplam ciro</th><th className="text-right">Satılık</th><th className="text-right">Kiralık</th><th className="text-right">İşlem</th><th className="text-right">Portföy</th></tr></thead>
+                <tbody>{r.rows.map((x, i) => (
+                  <tr key={i}><td>{x.name}</td><td>{x.matched ? <span className="text-emerald-300">✓ {x.matched !== x.name ? x.matched : ""}</span> : <span className="text-xs text-white/40">eşleşmedi</span>}</td>
+                    <td className="text-right tabular-nums">{tl(x.total_revenue)}</td><td className="text-right tabular-nums text-white/60">{tl(x.sale_revenue)}</td><td className="text-right tabular-nums text-white/60">{tl(x.rent_revenue)}</td>
+                    <td className="text-right">{x.deal_count.toLocaleString("tr-TR")}</td><td className="text-right">{x.listed_total}</td></tr>
+                ))}</tbody>
+              </table>
+            </div>
+            <button type="button" onClick={() => send("apply")} disabled={pending} className="btn-gold">{pending ? "Kaydediliyor…" : `2 · Onayla ve kaydet (${r.rows.length} danışman)`}</button>
+          </div>
+        );
+      })()}
       {p && (
         <div className="space-y-3">
           <div className="flex flex-wrap gap-2 text-sm">

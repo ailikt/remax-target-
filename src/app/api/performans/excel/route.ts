@@ -31,23 +31,40 @@ export async function GET(req: Request) {
   };
   const sellers = y.people.filter((p) => p.revenue > 0 || p.pending > 0);
 
+  const rep = y.source === "summary";
   const s1 = wb.addWorksheet("Yıllık Sıralama");
-  title(s1, `RE/MAX Target İzmir · ${year} Yıllık Danışman Performansı`, 9);
-  s1.getRow(3).values = ["Sıra", "Danışman", "Kod", "Yıllık Ciro", "İşlem Sayısı", "Satış", "Kira", "Ortalama İşlem", "Onay Bekleyen"];
-  s1.columns = [{ width: 7 }, { width: 28 }, { width: 9 }, { width: 18 }, { width: 12 }, { width: 9 }, { width: 9 }, { width: 16 }, { width: 16 }];
+  const cols = rep
+    ? ["Sıra", "Danışman", "Toplam Ciro", "Satılık Ciro", "Kiralık Ciro", "Pay %", "İşlem Sayısı", "Satılan Portföy", "Kiralanan Portföy", "Yayına Alınan Portföy", "Rapor Sayısı", "Müşteri Yorumu"]
+    : ["Sıra", "Danışman", "Toplam Ciro", "Satılık Ciro", "Kiralık Ciro", "Pay %", "İşlem Sayısı", "Satış İşlemi", "Kira İşlemi", "Onay Bekleyen"];
+  title(s1, `RE/MAX Target İzmir · ${year} Yıllık Danışman Performansı${rep && y.asOf ? ` (${y.asOf.split("-").reverse().join(".")} itibarıyla)` : ""}`, cols.length);
+  if (rep) s1.getCell(2, 1).value = `Oluşturma: ${todayIso().split("-").reverse().join(".")} · Kaynak: MyRE/MAX danışman performans raporu · Ciro: hizmet bedeli (KDV dahil)`;
+  s1.getRow(3).values = cols;
+  s1.columns = [{ width: 7 }, { width: 26 }, { width: 16 }, { width: 15 }, { width: 15 }, { width: 8 }, { width: 10 }, { width: 11 }, { width: 11 }, { width: 12 }, { width: 10 }, { width: 10 }];
   head(s1);
-  for (const p of sellers) s1.addRow([p.rank || "", p.consultant.full_name, p.consultant.code, p.revenue, p.deals, p.sale, p.rent, p.deals ? Math.round(p.revenue / p.deals) : null, p.pending || null]);
-  const tot = s1.addRow(["", "OFİS TOPLAMI", "", y.total, y.dealCount, null, null, y.dealCount ? Math.round(y.total / y.dealCount) : null, sellers.reduce((t, p) => t + p.pending, 0) || null]);
+  for (const p of sellers) {
+    const pct = y.total ? p.revenue / y.total : 0;
+    s1.addRow(rep
+      ? [p.rank || "", p.name, p.revenue, p.saleRevenue, p.rentRevenue, pct, p.deals, p.sold, p.rented, p.listed, p.reports, p.reviews || null]
+      : [p.rank || "", p.name, p.revenue, p.saleRevenue, p.rentRevenue, pct, p.deals, p.sold, p.rented, p.pending || null]);
+  }
+  const tot = s1.addRow(rep
+    ? ["", "OFİS TOPLAMI", y.total, y.saleTotal, y.rentTotal, 1, y.dealCount, sellers.reduce((t, p) => t + p.sold, 0), sellers.reduce((t, p) => t + p.rented, 0), y.listedTotal, sellers.reduce((t, p) => t + (p.reports ?? 0), 0), sellers.reduce((t, p) => t + (p.reviews ?? 0), 0)]
+    : ["", "OFİS TOPLAMI", y.total, y.saleTotal, y.rentTotal, 1, y.dealCount, null, null, sellers.reduce((t, p) => t + p.pending, 0) || null]);
   tot.font = { bold: true };
-  for (const c of [4, 8, 9]) s1.getColumn(c).numFmt = money;
-  for (const c of [5, 6, 7]) s1.getColumn(c).numFmt = "0.##";
+  for (const c of [3, 4, 5]) s1.getColumn(c).numFmt = money;
+  if (!rep) s1.getColumn(10).numFmt = money;
+  s1.getColumn(6).numFmt = "0.0%";
+  for (const c of [7, 8, 9]) s1.getColumn(c).numFmt = "0.##";
+  const inactive = y.people.filter((p) => p.revenue === 0 && p.pending === 0);
+  if (inactive.length) { s1.addRow([]); s1.addRow(["", `Cirosu olmayan danışmanlar: ${inactive.map((p) => p.name).join(", ")}`]).font = { italic: true, size: 9 }; }
 
+  if (y.deals.length) {
   const s2 = wb.addWorksheet("Aylık Ciro");
   title(s2, `${year} Aylık Ciro (danışman bazında)`, 15);
   s2.getRow(3).values = ["Sıra", "Danışman", ...MONTHS, "Toplam"];
   s2.columns = [{ width: 7 }, { width: 28 }, ...MONTHS.map(() => ({ width: 13 })), { width: 16 }];
   head(s2);
-  for (const p of sellers) s2.addRow([p.rank || "", p.consultant.full_name, ...p.monthly.map((v) => v || null), p.revenue]);
+  for (const p of sellers) s2.addRow([p.rank || "", p.name, ...p.monthly.map((v) => v || null), p.revenue]);
   const mt = s2.addRow(["", "OFİS TOPLAMI", ...y.monthly.map((v) => v || null), y.total]);
   mt.font = { bold: true };
   for (let c = 3; c <= 15; c++) s2.getColumn(c).numFmt = money;
@@ -58,11 +75,12 @@ export async function GET(req: Request) {
   s3.getRow(3).values = ["Tarih", "Danışman", "MyRE/MAX Kod", "Portföy No", "İşlem Tipi", "Pay (TL)", "İşlem Payı", "Durum"];
   s3.columns = [{ width: 12 }, { width: 28 }, { width: 18 }, { width: 14 }, { width: 14 }, { width: 16 }, { width: 11 }, { width: 14 }];
   head(s3);
-  const name = new Map(y.people.map((p) => [p.consultant.id, p.consultant.full_name]));
+  const name = new Map(y.people.filter((p) => p.consultantId).map((p) => [p.consultantId!, p.name]));
   for (const d of [...y.deals].sort((a, b) => (a.deal_date < b.deal_date ? -1 : 1)))
     s3.addRow([d.deal_date.split("-").reverse().join("."), name.get(d.consultant_id) ?? "?", d.external_ref.split("/")[0], d.portfolio_no ?? "", d.deal_type ?? "", d.amount, d.share, d.status === "approved" ? "Onaylandı" : "Beklemede"]);
   s3.getColumn(6).numFmt = money;
   s3.getColumn(7).numFmt = "0.##";
+  }
 
   const buf = await wb.xlsx.writeBuffer();
   return new Response(buf, { headers: {

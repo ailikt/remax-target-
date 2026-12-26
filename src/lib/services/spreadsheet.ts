@@ -105,7 +105,8 @@ function mapHeaders(headers: string[], keys: readonly { key: string; header: str
   return { m, missing };
 }
 
-export async function parseSheet(buf: Buffer, fileName: string, keys: readonly { key: string; header: string }[]) {
+/** Dosyayı ham hücre matrisine çevirir (xlsx: ExcelJS, olmazsa yedek okuyucu; csv) */
+export async function readMatrix(buf: Buffer, fileName: string, minCols = 0): Promise<Cell[][]> {
   let matrix: Cell[][] = [];
   // Uzantıya değil içeriğe bak: tabletler .xlsx dosyasını ".zip" olarak kaydedebiliyor (xlsx = zip, "PK" ile başlar)
   const isXlsx = buf.length > 4 && buf[0] === 0x50 && buf[1] === 0x4b;
@@ -121,7 +122,7 @@ export async function parseSheet(buf: Buffer, fileName: string, keys: readonly {
       if (!ws) throw new Error("no-sheet");
       ws.eachRow({ includeEmpty: false }, (row) => {
         const vals: Cell[] = [];
-        for (let i = 1; i <= Math.max(row.cellCount, keys.length); i++) {
+        for (let i = 1; i <= Math.max(row.cellCount, minCols); i++) {
           const v = row.getCell(i).value as unknown;
           if (v && typeof v === "object" && !(v instanceof Date)) {
             const o = v as { result?: unknown; text?: unknown; richText?: { text: string }[] };
@@ -141,6 +142,11 @@ export async function parseSheet(buf: Buffer, fileName: string, keys: readonly {
   } else {
     throw new Error("Yalnızca Excel (.xlsx) veya .csv dosyaları desteklenir (eski .xls ise Excel'de 'Farklı Kaydet → .xlsx' yapın)");
   }
+  return matrix;
+}
+
+export async function parseSheet(buf: Buffer, fileName: string, keys: readonly { key: string; header: string }[]) {
+  const matrix = await readMatrix(buf, fileName, keys.length);
   if (matrix.length === 0) throw new Error("Dosya boş");
   const headers = matrix[0].map((h) => String(h ?? ""));
   const { m, missing } = mapHeaders(headers, keys);

@@ -55,7 +55,7 @@ export default async function PanelPage({ searchParams }: { searchParams: Promis
   const myBadges = badges[me.consultantId] ?? [];
   const perfYear = todayIso().slice(0, 4);
   const perf = await yearPerformance(perfYear).catch(() => null);
-  const myPerf = perf?.people.find((p) => p.consultant.id === me.consultantId);
+  const myPerf = perf?.people.find((p) => p.consultantId === me.consultantId);
   const league = ds.leagues.find((l) => l.id === me.leagueId);
   const leagueRes = st.leagues.find((l) => l.leagueId === me.leagueId);
   const leagueRows = st.consultants.filter((c) => c.leagueId === me.leagueId);

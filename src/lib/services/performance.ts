@@ -1,9 +1,9 @@
 import crypto from "node:crypto";
 import { getStore } from "../data";
-import type { Consultant, PerformanceDeal } from "../types";
+import type { Consultant, PerformanceDeal, PerformanceSummary } from "../types";
 import type { SessionUser } from "../auth/session";
 import { audit } from "./audit";
-import { MYREMAX_TX_COLUMNS, norm, parseAmount, parseDate, parseSheet } from "./spreadsheet";
+import { MYREMAX_TX_COLUMNS, norm, parseAmount, parseDate, parseSheet, readMatrix } from "./spreadsheet";
 
 export type PerfAction = "new" | "update" | "same" | "unmatched" | "error";
 export interface PerfRow {
@@ -107,35 +107,145 @@ export async function deletePerformanceYear(u: SessionUser, year: string) {
 }
 
 export interface PerfPerson {
-  consultant: Consultant; rank: number; revenue: number; deals: number; sale: number; rent: number;
-  pending: number; pendingCount: number; monthly: number[]; lastDate: string | null;
+  key: string; name: string; consultantId: string | null; consultant: Consultant | null; rank: number;
+  revenue: number; saleRevenue: number; rentRevenue: number; deals: number;
+  /** Satılan / kiralanan portföy (rapor) ya da satış / kira işlem payı (işlem listesi) */
+  sold: number; rented: number; listed: number | null; reports: number | null; reviews: number | null;
+  pending: number; pendingCount: number; monthly: number[]; lastDate: string | null; left: string | null;
 }
 
-/** Yıl bazında performans: yalnızca MyRE/MAX'te "Onaylandı" işlemler sayılır */
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * Yıl bazında performans. Kaynak: o yıl için yüklenmiş MyRE/MAX danışman performans raporu (varsa esas alınır);
+ * yoksa işlem listesi (yalnızca "Onaylandı"). Aylık dağılım her zaman işlem listesinden gelir.
+ */
 export async function yearPerformance(year: string) {
   const s = getStore();
-  const [all, consultants] = await Promise.all([s.list("performance_deals").catch(() => [] as PerformanceDeal[]), s.list("consultants")]);
-  const years = [...new Set(all.map((d) => d.deal_date.slice(0, 4)))].sort().reverse();
+  const [all, sums, consultants] = await Promise.all([
+    s.list("performance_deals").catch(() => [] as PerformanceDeal[]), s.list("performance_summaries").catch(() => [] as PerformanceSummary[]), s.list("consultants"),
+  ]);
+  const years = [...new Set([...all.map((d) => d.deal_date.slice(0, 4)), ...sums.map((x) => x.year)])].sort().reverse();
   const deals = all.filter((d) => d.deal_date.startsWith(year) && d.status !== "cancelled");
-  const people: PerfPerson[] = [];
-  for (const c of consultants) {
-    const mine = deals.filter((d) => d.consultant_id === c.id);
+  const summary = sums.filter((x) => x.year === year);
+  const byId = new Map(consultants.map((c) => [c.id, c]));
+  const isRent = (d: PerformanceDeal) => /kira/i.test(d.deal_type ?? "");
+  const dealStats = (id: string | null) => {
+    const mine = id ? deals.filter((d) => d.consultant_id === id) : [];
     const ok = mine.filter((d) => d.status === "approved");
     const pend = mine.filter((d) => d.status === "pending");
-    const monthly = Array.from({ length: 12 }, (_, m) => ok.filter((d) => Number(d.deal_date.slice(5, 7)) === m + 1).reduce((t, d) => t + d.amount, 0));
-    const isRent = (d: PerformanceDeal) => /kira/i.test(d.deal_type ?? "");
-    people.push({
-      consultant: c, rank: 0, revenue: ok.reduce((t, d) => t + d.amount, 0), deals: Math.round(ok.reduce((t, d) => t + d.share, 0) * 100) / 100,
-      sale: Math.round(ok.filter((d) => !isRent(d)).reduce((t, d) => t + d.share, 0) * 100) / 100, rent: Math.round(ok.filter(isRent).reduce((t, d) => t + d.share, 0) * 100) / 100,
-      pending: pend.reduce((t, d) => t + d.amount, 0), pendingCount: pend.length, monthly, lastDate: ok.map((d) => d.deal_date).sort().at(-1) ?? null,
-    });
+    return {
+      ok, pend,
+      monthly: Array.from({ length: 12 }, (_, m) => ok.filter((d) => Number(d.deal_date.slice(5, 7)) === m + 1).reduce((t, d) => t + d.amount, 0)),
+      lastDate: ok.map((d) => d.deal_date).sort().at(-1) ?? null,
+    };
+  };
+  const people: PerfPerson[] = [];
+  const source: "summary" | "deals" | "none" = summary.length ? "summary" : deals.length ? "deals" : "none";
+  if (source === "summary") {
+    for (const x of summary) {
+      const d = dealStats(x.consultant_id);
+      people.push({
+        key: x.id, name: x.consultant_id ? byId.get(x.consultant_id)?.full_name ?? x.name : x.name, consultantId: x.consultant_id, consultant: x.consultant_id ? byId.get(x.consultant_id) ?? null : null, rank: 0,
+        revenue: x.total_revenue, saleRevenue: x.sale_revenue, rentRevenue: x.rent_revenue, deals: r2(x.deal_count), sold: x.sold, rented: x.rented,
+        listed: x.listed_total, reports: x.report_count, reviews: x.review_count,
+        pending: d.pend.reduce((t, z) => t + z.amount, 0), pendingCount: d.pend.length, monthly: d.monthly, lastDate: d.lastDate, left: x.office_left,
+      });
+    }
+  } else {
+    for (const c of consultants) {
+      const d = dealStats(c.id);
+      if (!d.ok.length && !d.pend.length && source === "deals") { /* işlemi olmayanlar da listelenir */ }
+      people.push({
+        key: c.id, name: c.full_name, consultantId: c.id, consultant: c, rank: 0,
+        revenue: d.ok.reduce((t, z) => t + z.amount, 0), saleRevenue: d.ok.filter((z) => !isRent(z)).reduce((t, z) => t + z.amount, 0), rentRevenue: d.ok.filter(isRent).reduce((t, z) => t + z.amount, 0),
+        deals: r2(d.ok.reduce((t, z) => t + z.share, 0)), sold: r2(d.ok.filter((z) => !isRent(z)).reduce((t, z) => t + z.share, 0)), rented: r2(d.ok.filter(isRent).reduce((t, z) => t + z.share, 0)),
+        listed: null, reports: null, reviews: null,
+        pending: d.pend.reduce((t, z) => t + z.amount, 0), pendingCount: d.pend.length, monthly: d.monthly, lastDate: d.lastDate, left: null,
+      });
+    }
   }
-  people.sort((a, b) => b.revenue - a.revenue || b.deals - a.deals || a.consultant.full_name.localeCompare(b.consultant.full_name, "tr"));
+  people.sort((a, b) => b.revenue - a.revenue || b.deals - a.deals || a.name.localeCompare(b.name, "tr"));
   let rank = 0, prev = -1;
   people.forEach((p, i) => { if (p.revenue !== prev) { rank = i + 1; prev = p.revenue; } p.rank = p.revenue > 0 ? rank : 0; });
-  const monthly = Array.from({ length: 12 }, (_, m) => people.reduce((t, p) => t + p.monthly[m], 0));
+  const monthly = Array.from({ length: 12 }, (_, m) => deals.filter((d) => d.status === "approved" && Number(d.deal_date.slice(5, 7)) === m + 1).reduce((t, d) => t + d.amount, 0));
   const total = people.reduce((t, p) => t + p.revenue, 0);
-  const dealCount = Math.round(people.reduce((t, p) => t + p.deals, 0) * 100) / 100;
+  const dealCount = r2(people.reduce((t, p) => t + p.deals, 0));
   const activeSellers = people.filter((p) => p.revenue > 0).length;
-  return { year, years, people, monthly, total, dealCount, activeSellers, deals };
+  return { year, years, source, asOf: summary[0]?.as_of ?? null, people, monthly, total, dealCount, activeSellers, deals,
+    saleTotal: people.reduce((t, p) => t + p.saleRevenue, 0), rentTotal: people.reduce((t, p) => t + p.rentRevenue, 0),
+    listedTotal: source === "summary" ? people.reduce((t, p) => t + (p.listed ?? 0), 0) : null };
+}
+
+// ------------------------------------------------------------ MyRE/MAX DANIŞMAN PERFORMANS RAPORU (özet)
+const SUMMARY_COLS: [keyof PerformanceSummary, string[]][] = [
+  ["name", ["remaxliler", "remaxli", "danisman", "danismanlar", "adsoyad"]],
+  ["role", ["gorev"]],
+  ["office_join", ["ofisegiristarihi"]],
+  ["office_left", ["ofistensilinmetarihi"]],
+  ["sale_revenue", ["satilikciro"]],
+  ["rent_revenue", ["kiralikciro"]],
+  ["total_revenue", ["toplamciro"]],
+  ["deal_count", ["islemsay", "islemsayisi"]],
+  ["listed_sale", ["yayinaalinansatilikportfoy"]],
+  ["listed_rent", ["yayinaalinankiralikportfoy"]],
+  ["listed_total", ["yayinaalinantoplamportfoy"]],
+  ["sold", ["satilanportfoy"]],
+  ["rented", ["kiralananportfoy"]],
+  ["closed_total", ["islemedonentoplamportfoy"]],
+  ["report_count", ["raporsay", "raporsayisi"]],
+  ["review_count", ["musteriyorum"]],
+];
+
+/** Dosya MyRE/MAX danışman performans raporu mu? (RE/MAX'liler + Toplam Ciro sütunları) */
+export function isSummaryHeader(headers: string[]) {
+  const h = headers.map((x) => norm(String(x ?? "")));
+  return h.some((x) => x.startsWith("remaxli") || x === "danisman") && h.some((x) => x === "toplamciro");
+}
+
+export async function previewSummary(buf: Buffer, fileName: string, year: string, asOf: string) {
+  if (!/^\d{4}$/.test(year)) throw new Error("Yılı seçin");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(asOf)) throw new Error("Rapor tarihini seçin");
+  const m = await readMatrix(buf, fileName, 20);
+  const hi = m.findIndex((r) => isSummaryHeader(r.map((x) => String(x ?? ""))));
+  if (hi < 0) throw new Error("Bu dosya MyRE/MAX danışman performans raporu gibi görünmüyor (“RE/MAX'liler” ve “Toplam Ciro” sütunları bulunamadı).");
+  const headers = m[hi].map((x) => norm(String(x ?? "")));
+  const idx = new Map<keyof PerformanceSummary, number>();
+  for (const [k, al] of SUMMARY_COLS) {
+    const i = headers.findIndex((h) => al.some((a) => h === a || h.startsWith(a)));
+    if (i >= 0) idx.set(k, i);
+  }
+  const consultants = await getStore().list("consultants");
+  const find = matcher(consultants);
+  const num = (v: unknown) => (v == null || String(v).trim() === "" ? 0 : parseAmount(v as never) ?? 0);
+  const day = (v: unknown) => (v == null || String(v).trim() === "" ? null : parseDate(v as never));
+  const rows: (Omit<PerformanceSummary, "id" | "created_by" | "created_at"> & { matched: string | null })[] = [];
+  for (const r of m.slice(hi + 1)) {
+    const get = (k: keyof PerformanceSummary) => (idx.has(k) ? r[idx.get(k)!] : null);
+    const name = String(get("name") ?? "").trim();
+    if (!name || /^toplam$/i.test(name) || /^toplam$/i.test(String(get("office_left") ?? "").trim())) continue;
+    const c = find(name);
+    rows.push({
+      year, as_of: asOf, name, consultant_id: c?.id ?? null, matched: c?.full_name ?? null, role: get("role") ? String(get("role")) : null,
+      office_join: day(get("office_join")), office_left: day(get("office_left")),
+      sale_revenue: num(get("sale_revenue")), rent_revenue: num(get("rent_revenue")), total_revenue: num(get("total_revenue")) || num(get("sale_revenue")) + num(get("rent_revenue")),
+      deal_count: num(get("deal_count")), listed_sale: num(get("listed_sale")), listed_rent: num(get("listed_rent")), listed_total: num(get("listed_total")),
+      sold: num(get("sold")), rented: num(get("rented")), closed_total: num(get("closed_total")), report_count: num(get("report_count")), review_count: num(get("review_count")),
+    });
+  }
+  if (!rows.length) throw new Error("Dosyada danışman satırı bulunamadı.");
+  const existing = (await getStore().list("performance_summaries").catch(() => [] as PerformanceSummary[])).filter((x) => x.year === year);
+  return { rows, total: rows.reduce((t, x) => t + x.total_revenue, 0), deals: rows.reduce((t, x) => t + x.deal_count, 0), unmatched: rows.filter((x) => !x.consultant_id).length,
+    replaces: existing.length ? { count: existing.length, asOf: existing[0].as_of } : null };
+}
+
+export async function applySummary(u: SessionUser, buf: Buffer, fileName: string, year: string, asOf: string) {
+  if (u.role !== "admin") throw new Error("Yalnızca yönetici yükleyebilir");
+  const p = await previewSummary(buf, fileName, year, asOf);
+  const s = getStore();
+  for (const old of (await s.list("performance_summaries")).filter((x) => x.year === year)) await s.remove("performance_summaries", old.id);
+  const now = new Date().toISOString();
+  await s.insert("performance_summaries", p.rows.map(({ matched: _m, ...r }) => ({ ...r, id: crypto.randomUUID(), created_by: u.id, created_at: now })));
+  await audit(u, "performance.summary_import", "performance_summaries", null, p.replaces, { year, asOf, fileName, rows: p.rows.length, total: p.total }, null);
+  return { rows: p.rows.length, total: p.total, unmatched: p.unmatched };
 }
