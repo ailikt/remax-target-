@@ -32,25 +32,30 @@ export async function GET(req: Request) {
   const sellers = y.people.filter((p) => p.revenue > 0 || p.pending > 0);
 
   const rep = y.source === "summary";
+  const staff = u.role !== "consultant"; // danışmanlar ofis toplamını / payını görmez
   const s1 = wb.addWorksheet("Yıllık Sıralama");
   const cols = rep
     ? ["Sıra", "Danışman", "Toplam Ciro", "Satılık Ciro", "Kiralık Ciro", "Pay %", "İşlem Sayısı", "Satılan Portföy", "Kiralanan Portföy", "Yayına Alınan Portföy", "Rapor Sayısı", "Müşteri Yorumu"]
     : ["Sıra", "Danışman", "Toplam Ciro", "Satılık Ciro", "Kiralık Ciro", "Pay %", "İşlem Sayısı", "Satış İşlemi", "Kira İşlemi", "Onay Bekleyen"];
+  if (!staff) cols[5] = "";
   title(s1, `RE/MAX Target İzmir · ${year} Yıllık Danışman Performansı${rep && y.asOf ? ` (${y.asOf.split("-").reverse().join(".")} itibarıyla)` : ""}`, cols.length);
   if (rep) s1.getCell(2, 1).value = `Oluşturma: ${todayIso().split("-").reverse().join(".")} · Kaynak: MyRE/MAX danışman performans raporu · Ciro: hizmet bedeli (KDV dahil)`;
   s1.getRow(3).values = cols;
   s1.columns = [{ width: 7 }, { width: 26 }, { width: 16 }, { width: 15 }, { width: 15 }, { width: 8 }, { width: 10 }, { width: 11 }, { width: 11 }, { width: 12 }, { width: 10 }, { width: 10 }];
   head(s1);
   for (const p of sellers) {
-    const pct = y.total ? p.revenue / y.total : 0;
+    const pct = staff && y.total ? p.revenue / y.total : null;
     s1.addRow(rep
       ? [p.rank || "", p.name, p.revenue, p.saleRevenue, p.rentRevenue, pct, p.deals, p.sold, p.rented, p.listed, p.reports, p.reviews || null]
       : [p.rank || "", p.name, p.revenue, p.saleRevenue, p.rentRevenue, pct, p.deals, p.sold, p.rented, p.pending || null]);
   }
+  if (staff) {
   const tot = s1.addRow(rep
     ? ["", "OFİS TOPLAMI", y.total, y.saleTotal, y.rentTotal, 1, y.dealCount, sellers.reduce((t, p) => t + p.sold, 0), sellers.reduce((t, p) => t + p.rented, 0), y.listedTotal, sellers.reduce((t, p) => t + (p.reports ?? 0), 0), sellers.reduce((t, p) => t + (p.reviews ?? 0), 0)]
     : ["", "OFİS TOPLAMI", y.total, y.saleTotal, y.rentTotal, 1, y.dealCount, null, null, sellers.reduce((t, p) => t + p.pending, 0) || null]);
   tot.font = { bold: true };
+  }
+  if (!staff) s1.getColumn(6).hidden = true;
   for (const c of [3, 4, 5]) s1.getColumn(c).numFmt = money;
   if (!rep) s1.getColumn(10).numFmt = money;
   s1.getColumn(6).numFmt = "0.0%";
@@ -58,7 +63,7 @@ export async function GET(req: Request) {
   const inactive = y.people.filter((p) => p.revenue === 0 && p.pending === 0);
   if (inactive.length) { s1.addRow([]); s1.addRow(["", `Cirosu olmayan danışmanlar: ${inactive.map((p) => p.name).join(", ")}`]).font = { italic: true, size: 9 }; }
 
-  if (y.deals.length) {
+  if (staff && y.deals.length) {
   const s2 = wb.addWorksheet("Aylık Ciro");
   title(s2, `${year} Aylık Ciro (danışman bazında)`, 15);
   s2.getRow(3).values = ["Sıra", "Danışman", ...MONTHS, "Toplam"];

@@ -21,20 +21,22 @@ export default async function PerformancePage({ searchParams }: { searchParams: 
   const y = await yearPerformance(year);
   const years = [...new Set([thisYear, ...y.years])].sort().reverse();
   const rep = y.source === "summary";
+  // Danışmanlar ofis toplamını (ve ondan türeyen payı / aylık ofis cirosunu) görmez
+  const staff = user.role !== "consultant";
   const me = y.people.find((p) => p.consultantId && p.consultantId === user.consultant_id);
-  const hasMonthly = y.monthly.some((v) => v > 0);
+  const hasMonthly = staff && y.monthly.some((v) => v > 0);
   const max = Math.max(1, ...y.monthly);
   const sellers = y.people.filter((p) => p.revenue > 0 || p.pending > 0);
   const others = y.people.filter((p) => p.revenue === 0 && p.pending === 0);
   const pendingTotal = y.people.reduce((t, p) => t + p.pending, 0);
   const share = (v: number) => (y.total ? `%${num(Math.round((v / y.total) * 1000) / 10)}` : "—");
 
-  const kpis: [string, string, string][] = [
+  const kpis: [string, string, string][] = staff ? [
     ["💰", "Ofis toplam ciro", tl(y.total)],
     ["🏠", "Satılık / kiralık", `${kisa(y.saleTotal)} / ${kisa(y.rentTotal)}`],
     ["🤝", "İşlem sayısı", num(y.dealCount)],
     rep ? ["📋", "Yayına alınan portföy", num(y.listedTotal)] : ["⏳", "Onay bekleyen", tl(pendingTotal)],
-  ];
+  ] : [];
 
   return (
     <>
@@ -53,18 +55,18 @@ export default async function PerformancePage({ searchParams }: { searchParams: 
             {rep ? <>Kaynak: MyRE/MAX danışman performans raporu · <b>{dateTr(y.asOf)}</b> tarihine kadar. </> : y.source === "deals" ? <>Kaynak: MyRE/MAX işlem listesi (yalnızca onaylanmış işlemler). </> : null}
             Ciro = hizmet bedeli (KDV dahil). Ortak işlemlerde ciro ve işlem sayısı paylaştırılır.
           </p>
-          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {kpis.length > 0 && <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {kpis.map(([i, t, v]) => (
               <div key={t} className="rounded-xl border border-white/10 bg-white/[.03] p-3"><div className="text-xs text-white/50">{i} {t}</div><div className="mt-1 font-display text-xl font-bold text-gold-200 sm:text-2xl">{v}</div></div>
             ))}
-          </div>
+          </div>}
         </section>
 
         {me && (
           <section className="card border-gold-500/40 p-5">
             <SectionTitle kicker={`${year} · sizin yeriniz`} title={me.rank ? `${me.rank}. sıradasınız` : "Bu yıl henüz cironuz yok"} />
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
-              <div><div className="text-xs text-white/50">Yıllık ciro</div><div className="font-display text-2xl font-bold text-gold-200">{tl(me.revenue)}</div><div className="text-[11px] text-white/40">ofis toplamının {share(me.revenue)}</div></div>
+              <div><div className="text-xs text-white/50">Yıllık ciro</div><div className="font-display text-2xl font-bold text-gold-200">{tl(me.revenue)}</div>{staff && <div className="text-[11px] text-white/40">ofis toplamının {share(me.revenue)}</div>}</div>
               <div><div className="text-xs text-white/50">Satılık / kiralık</div><div className="font-display text-lg font-bold">{kisa(me.saleRevenue)} / {kisa(me.rentRevenue)}</div></div>
               <div><div className="text-xs text-white/50">İşlem</div><div className="font-display text-2xl font-bold">{num(me.deals)}</div><div className="text-[11px] text-white/40">{num(me.sold)} {rep ? "satılan" : "satış"} · {num(me.rented)} {rep ? "kiralanan" : "kira"}</div></div>
               {rep && <div><div className="text-xs text-white/50">Yayına alınan portföy</div><div className="font-display text-2xl font-bold">{num(me.listed)}</div></div>}
@@ -103,7 +105,7 @@ export default async function PerformancePage({ searchParams }: { searchParams: 
                   {rep && <th className="hidden text-right lg:table-cell">Yayına alınan</th>}
                   {rep && <th className="hidden text-right lg:table-cell">Rapor</th>}
                   {rep && <th className="hidden text-right xl:table-cell">Yorum</th>}
-                  <th className="hidden text-right lg:table-cell">Pay</th>
+                  {staff && <th className="hidden text-right lg:table-cell">Pay</th>}
                   {hasMonthly && <th className="hidden xl:table-cell">Aylık</th>}
                 </tr></thead>
                 <tbody>
@@ -122,7 +124,7 @@ export default async function PerformancePage({ searchParams }: { searchParams: 
                         {rep && <td className="hidden text-right tabular-nums lg:table-cell">{num(p.listed)}</td>}
                         {rep && <td className="hidden text-right tabular-nums lg:table-cell">{num(p.reports)}</td>}
                         {rep && <td className="hidden text-right tabular-nums xl:table-cell">{p.reviews ? num(p.reviews) : "—"}</td>}
-                        <td className="hidden text-right tabular-nums text-white/50 lg:table-cell">{share(p.revenue)}</td>
+                        {staff && <td className="hidden text-right tabular-nums text-white/50 lg:table-cell">{share(p.revenue)}</td>}
                         {hasMonthly && <td className="hidden xl:table-cell"><div className="flex h-6 items-end gap-px">{p.monthly.map((v, i) => <div key={i} className="w-1.5 rounded-sm bg-gold-500/70" style={{ height: `${v ? Math.max(12, (v / pm) * 100) : 4}%`, opacity: v ? 1 : 0.2 }} title={`${MONTHS[i]}: ${tl(v)}`} />)}</div></td>}
                       </tr>
                     );
