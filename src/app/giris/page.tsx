@@ -1,3 +1,4 @@
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { redirect } from "next/navigation";
 import { Crest } from "@/components/Brand";
 import { getSessionUser } from "@/lib/auth/session";
@@ -10,7 +11,8 @@ export default async function LoginPage() {
   const u = await getSessionUser();
   if (u) redirect(u.role !== "consultant" ? "/admin" : "/panel");
   return (
-    <main className="flex min-h-screen items-center justify-center p-4">
+    <main className="relative flex min-h-screen items-center justify-center p-4">
+      <ThemeToggle className="absolute right-4 top-4" />
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
           <Crest className="mx-auto h-20 w-20" />

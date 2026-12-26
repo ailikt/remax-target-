@@ -50,7 +50,7 @@ export function ProfileForm({ name, photoUrl, birthDate, email, phone, licenseNo
             // eslint-disable-next-line @next/next/no-img-element
             ? <img src={preview} alt="Profil fotoğrafı" className="h-32 w-32 rounded-full object-cover ring-4 ring-gold-400" />
             : <div className="flex h-32 w-32 items-center justify-center rounded-full bg-navy-800 text-4xl font-bold text-gold-300 ring-4 ring-gold-500/50">{initials}</div>}
-          <span className="absolute -bottom-1 -right-1 flex h-10 w-10 items-center justify-center rounded-full bg-gold-500 text-lg text-navy-950 shadow-lg">📷</span>
+          <span className="absolute -bottom-1 -right-1 flex h-10 w-10 items-center justify-center rounded-full bg-gold-500 text-lg text-[#050c1f] shadow-lg">📷</span>
         </button>
         <input ref={fileRef} type="file" name="photo" accept="image/*" onChange={onPick} className="sr-only" />
         <button type="button" onClick={() => fileRef.current?.click()} className="btn-ghost btn-sm">{busy ? "Hazırlanıyor…" : preview ? "Fotoğrafı değiştir" : "Fotoğraf ekle"}</button>

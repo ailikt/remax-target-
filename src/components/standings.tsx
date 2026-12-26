@@ -67,7 +67,7 @@ export function LeaderboardTable({
             return (
               <tr key={r.consultantId} className={highlight === r.consultantId ? "bg-gold-500/10" : ""}>
                 <td>
-                  <span className={`inline-flex h-7 w-7 items-center justify-center rounded-full font-display text-sm font-bold ${rank === 1 ? "bg-gold-500 text-navy-950" : rank === 2 ? "bg-white/80 text-navy-950" : rank === 3 ? "bg-amber-700 text-white" : "bg-white/10"}`}>{rank}</span>
+                  <span className={`inline-flex h-7 w-7 items-center justify-center rounded-full font-display text-sm font-bold ${rank === 1 ? "bg-gold-500 text-[#050c1f]" : rank === 2 ? "bg-white/80 text-[#050c1f]" : rank === 3 ? "bg-amber-700 text-white" : "bg-white/10"}`}>{rank}</span>
                 </td>
                 <td>
                   <div className="flex items-center gap-2">

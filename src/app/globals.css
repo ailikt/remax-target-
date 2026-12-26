@@ -7,7 +7,25 @@
 @tailwind components;
 @tailwind utilities;
 
-:root { color-scheme: dark; }
+:root, .theme-dark {
+  color-scheme: dark;
+  --c-fg: 255 255 255;
+  --c-n950: 5 12 31; --c-n900: 10 23 51; --c-n800: 16 34 71; --c-n700: 23 48 95; --c-n600: 31 63 122; --c-n500: 42 82 160;
+  --c-g100: 251 243 214; --c-g200: 247 232 176; --c-g300: 243 220 139;
+}
+html.light {
+  color-scheme: light;
+  --c-fg: 15 23 42;
+  --c-n950: 240 243 249; --c-n900: 255 255 255; --c-n800: 246 248 252; --c-n700: 226 232 240; --c-n600: 203 213 225; --c-n500: 148 163 184;
+  --c-g100: 120 88 8; --c-g200: 134 99 10; --c-g300: 150 112 14;
+}
+/* TV modu ve portföy sahibi raporu her zaman kendi renkleriyle */
+html.light .theme-dark {
+  color-scheme: dark;
+  --c-fg: 255 255 255;
+  --c-n950: 5 12 31; --c-n900: 10 23 51; --c-n800: 16 34 71; --c-n700: 23 48 95; --c-n600: 31 63 122; --c-n500: 42 82 160;
+  --c-g100: 251 243 214; --c-g200: 247 232 176; --c-g300: 243 220 139;
+}
 body {
   @apply bg-navy-950 text-white font-sans antialiased;
   background-image:
@@ -17,12 +35,20 @@ body {
   background-attachment: fixed;
   min-height: 100vh;
 }
+html.light body {
+  background-image:
+    radial-gradient(1200px 600px at 10% -10%, rgba(0, 61, 165, .10), transparent 60%),
+    radial-gradient(900px 500px at 110% 0%, rgba(220, 28, 46, .07), transparent 60%),
+    radial-gradient(800px 600px at 50% 120%, rgba(212, 175, 55, .10), transparent 60%);
+}
+html.light .card { box-shadow: 0 1px 3px rgba(15, 23, 42, .08), 0 8px 24px -12px rgba(15, 23, 42, .12); }
+html.light .card-gold { background-image: linear-gradient(135deg, #fffdf5, #ffffff); }
 @layer components {
   .card { @apply rounded-2xl border border-white/10 bg-navy-900/70 backdrop-blur shadow-xl; }
   .card-gold { @apply rounded-2xl border border-gold-500/40 bg-gradient-to-br from-navy-800/90 to-navy-950/90 shadow-gold; }
   .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed; }
-  .btn-gold { @apply btn bg-gradient-to-b from-gold-400 to-gold-600 text-navy-950 hover:from-gold-300 hover:to-gold-500; }
-  .btn-red { @apply btn bg-crimson-500 text-white hover:bg-crimson-400; }
+  .btn-gold { @apply btn bg-gradient-to-b from-gold-400 to-gold-600 text-[#050c1f] hover:from-gold-300 hover:to-gold-500; }
+  .btn-red { @apply btn bg-crimson-500 text-[#fff] hover:bg-crimson-400; }
   .btn-ghost { @apply btn border border-white/15 bg-white/5 text-white hover:bg-white/10; }
   .btn-sm { @apply px-2.5 py-1 text-xs; }
   .input { @apply w-full rounded-lg border border-white/15 bg-navy-950/70 px-3 py-2 text-sm text-white placeholder-white/30 outline-none focus:border-gold-500 focus:ring-1 focus:ring-gold-500; }
@@ -39,3 +65,16 @@ body {
   body { background: white !important; color: black !important; }
   .no-print { display: none !important; }
 }
+
+/* Açık temada beyaz zeminde okunurluk için koyulaştırılan açık renkler */
+html.light .text-gold-400 { color: #94700f; }
+html.light .text-emerald-300, html.light .text-emerald-400 { color: #047857; }
+html.light .text-crimson-400 { color: #c8102e; }
+html.light .text-crimson-200 { color: #9f1239; }
+html.light .text-royal-400 { color: #1d4ed8; }
+html.light .gold-text { background-image: linear-gradient(to bottom, #b8932a, #8f6d10); }
+html.light .theme-dark .text-gold-400 { color: #e8c75a; }
+html.light .theme-dark .text-emerald-300 { color: #6ee7b7; }
+html.light .theme-dark .text-crimson-400 { color: #ef4a59; }
+html.light .theme-dark .text-royal-400 { color: #4f8cff; }
+html.light .theme-dark .gold-text { background-image: linear-gradient(to bottom, #f3dc8b, #e8c75a, #b8932a); }

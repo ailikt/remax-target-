@@ -14,7 +14,7 @@ export function Celebrations({ consultants, today, days = 7, title = "Yaklaşan 
           {todays.map((c) => (
             <div key={c.consultantId + c.kind} className="flex flex-col items-center gap-2">
               <CardShare src={cardUrl(c)} fileName={cardFileName(c)} title={`${c.name} · ${celebrationLabel(c)}`} size={320} />
-              <a href={whatsappLink(announcement(c))} target="_blank" rel="noopener noreferrer" className="btn btn-sm bg-emerald-600 text-white hover:bg-emerald-500">💬 WhatsApp'ta duyur</a>
+              <a href={whatsappLink(announcement(c))} target="_blank" rel="noopener noreferrer" className="btn btn-sm bg-emerald-600 text-[#fff] hover:bg-emerald-500">💬 WhatsApp'ta duyur</a>
             </div>
           ))}
         </div>
@@ -30,7 +30,7 @@ export function Celebrations({ consultants, today, days = 7, title = "Yaklaşan 
                 <div className="truncate font-semibold">{c.kind === "birthday" ? "🎂" : "🎉"} {c.name}</div>
                 <div className="text-xs text-white/50">{celebrationLabel(c)} · {dateTr(c.date).replace(/ \d{4}$/, "")}{c.group === "ekip" ? ` · Ofis ekibi${c.title ? ` (${c.title})` : ""}` : ""}</div>
               </div>
-              <span className={`badge ${c.daysUntil === 0 ? "bg-gold-500 text-navy-950" : "bg-white/10"}`}>{whenLabel(c.daysUntil)}</span>
+              <span className={`badge ${c.daysUntil === 0 ? "bg-gold-500 text-[#050c1f]" : "bg-white/10"}`}>{whenLabel(c.daysUntil)}</span>
             </li>
           ))}
         </ul>

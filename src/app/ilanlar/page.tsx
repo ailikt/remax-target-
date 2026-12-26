@@ -66,7 +66,7 @@ export default async function ListingsPage({ searchParams }: { searchParams: Pro
                         <div className="truncate text-xs text-white/50">{ls.map((l) => l.title).join(" · ")}</div>
                       </div>
                       {wa
-                        ? <a href={`https://wa.me/${wa}?text=${encodeURIComponent(reminderText(c, ls, origin))}`} target="_blank" rel="noopener noreferrer" className="rounded-full bg-[#25d366] px-3 py-1.5 text-xs font-bold text-white">💬 WhatsApp ile hatırlat</a>
+                        ? <a href={`https://wa.me/${wa}?text=${encodeURIComponent(reminderText(c, ls, origin))}`} target="_blank" rel="noopener noreferrer" className="rounded-full bg-[#25d366] px-3 py-1.5 text-xs font-bold text-[#fff]">💬 WhatsApp ile hatırlat</a>
                         : <span className="text-xs text-white/40">Telefonu yok (profil eksik)</span>}
                     </div>
                   );

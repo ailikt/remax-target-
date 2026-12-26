@@ -76,7 +76,7 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
 
         <nav className="no-print flex flex-wrap gap-2">
           {TABS.map(([k, l]) => (
-            <Link key={k} href={qs({ sekme: k })} className={`rounded-full px-4 py-1.5 text-sm font-semibold ${tab === k ? "bg-gold-500 text-navy-950" : "bg-white/5 text-white/80 hover:bg-white/10"}`}>{l}</Link>
+            <Link key={k} href={qs({ sekme: k })} className={`rounded-full px-4 py-1.5 text-sm font-semibold ${tab === k ? "bg-gold-500 text-[#050c1f]" : "bg-white/5 text-white/80 hover:bg-white/10"}`}>{l}</Link>
           ))}
         </nav>
 

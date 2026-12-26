@@ -23,7 +23,7 @@ export const tone = (c?: string | null) => leagueTone[c ?? "gold"] ?? leagueTone
 export function StatusBadge({ status }: { status: CategoryStatus }) {
   const m: Record<CategoryStatus, [string, string]> = {
     leader: ["Güncel Lider", "bg-gold-500/15 text-gold-300 border border-gold-500/40"],
-    winner: ["Kazanan", "bg-gold-500 text-navy-950"],
+    winner: ["Kazanan", "bg-gold-500 text-[#050c1f]"],
     no_candidate: ["Şartı sağlayan yok", "bg-white/10 text-white/60"],
     tie_pending_decision: ["Eşitlik · Yönetim kararı bekleniyor", "bg-crimson-500/20 text-crimson-400 border border-crimson-500/40"],
     awaiting_dependency: ["Karara bağlı", "bg-crimson-500/15 text-crimson-400"],
@@ -37,7 +37,7 @@ export function PhaseBadge({ phase }: { phase: Phase }) {
     upcoming: ["Başlamadı", "bg-white/10 text-white/70"],
     live: ["Sezon devam ediyor", "bg-emerald-500/15 text-emerald-300"],
     ended: ["Sezon bitti · Sonuçlar onay bekliyor", "bg-crimson-500/15 text-crimson-400"],
-    finalized: ["Sonuçlar kesinleşti", "bg-gold-500 text-navy-950"],
+    finalized: ["Sonuçlar kesinleşti", "bg-gold-500 text-[#050c1f]"],
   };
   const [l, c] = m[phase];
   return <span className={`badge ${c}`}><span className="h-1.5 w-1.5 rounded-full bg-current" />{l}</span>;

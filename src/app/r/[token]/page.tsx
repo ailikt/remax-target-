@@ -81,7 +81,7 @@ export default async function OwnerReport({ params }: { params: Promise<{ token:
   const data = await publicReport(token, { countView: !viewer });
   if (!data) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6 text-center text-[#0a1733]">
+      <main className="theme-dark flex min-h-screen items-center justify-center bg-slate-50 p-6 text-center text-[#0a1733]">
         <div><div className="text-5xl">🔒</div><h1 className="mt-3 text-xl font-bold">Bu rapor bağlantısı geçerli değil</h1><p className="mt-1 text-sm text-slate-500">Bağlantının süresi dolmuş olabilir. Güncel rapor için danışmanınızla iletişime geçin.</p></div>
       </main>
     );
@@ -94,7 +94,7 @@ export default async function OwnerReport({ params }: { params: Promise<{ token:
   const page = "mx-auto max-w-[820px] overflow-hidden bg-white shadow-sm print:shadow-none sm:rounded-lg print:rounded-none";
 
   return (
-    <div className="min-h-screen space-y-6 bg-slate-200 py-4 text-[#0a1733] print:space-y-0 print:bg-white print:py-0 sm:py-8">
+    <div className="theme-dark min-h-screen space-y-6 bg-slate-200 py-4 text-[#0a1733] print:space-y-0 print:bg-white print:py-0 sm:py-8">
       <style>{`@media print { .no-print { display:none !important } .sheet { break-after: page } .sheet:last-of-type { break-after: auto } @page { size: A4; margin: 0 } body { -webkit-print-color-adjust: exact; print-color-adjust: exact } }`}</style>
 
       {/* Kapak: danışmanın mektubu */}

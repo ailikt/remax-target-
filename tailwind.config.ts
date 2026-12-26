@@ -4,8 +4,10 @@ export default {
   theme: {
     extend: {
       colors: {
-        navy: { 950: "#050c1f", 900: "#0a1733", 800: "#102247", 700: "#17305f", 600: "#1f3f7a", 500: "#2a52a0" },
-        gold: { 300: "#f3dc8b", 400: "#e8c75a", 500: "#d4af37", 600: "#b8932a", 700: "#8f711f" },
+        // Açık / karanlık tema: renkler CSS değişkenlerinden gelir (globals.css)
+        white: "rgb(var(--c-fg) / <alpha-value>)",
+        navy: { 950: "rgb(var(--c-n950) / <alpha-value>)", 900: "rgb(var(--c-n900) / <alpha-value>)", 800: "rgb(var(--c-n800) / <alpha-value>)", 700: "rgb(var(--c-n700) / <alpha-value>)", 600: "rgb(var(--c-n600) / <alpha-value>)", 500: "rgb(var(--c-n500) / <alpha-value>)" },
+        gold: { 100: "rgb(var(--c-g100) / <alpha-value>)", 200: "rgb(var(--c-g200) / <alpha-value>)", 300: "rgb(var(--c-g300) / <alpha-value>)", 400: "#e8c75a", 500: "#d4af37", 600: "#b8932a", 700: "#8f711f" },
         crimson: { 400: "#ef4a59", 500: "#dc1c2e", 600: "#b31523" },
         royal: { 400: "#4f8cff", 500: "#1f5fd6", 600: "#1747a3" },
       },
