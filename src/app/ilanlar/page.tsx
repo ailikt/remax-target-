@@ -48,6 +48,7 @@ export default async function ListingsPage({ searchParams }: { searchParams: Pro
           <section className="card-gold p-5">
             <SectionTitle kicker="Mal sahibine haftalık rapor" title={staff ? "İlanlar" : "İlanlarım"} />
             <p className="text-sm text-white/70">İlanınız için yaptığınız her işi (çekim, paylaşım, yer gösterme, arama, teklif…) kaydedin; haftalık raporu tek dokunuşla oluşturup mal sahibine WhatsApp ile gönderin.</p>
+            <Link href="/ilanlar/rehber" className="mt-3 inline-block rounded-full border border-gold-400/40 bg-gold-500/10 px-3 py-1 text-sm font-semibold text-gold-200 hover:bg-gold-500/20">📖 Nasıl kullanılır? (rehber)</Link>
             {dueCount > 0 && <div className="mt-3 rounded-lg border border-gold-500/40 bg-gold-500/10 px-3 py-2 text-sm text-gold-200">📋 {dueCount} aktif ilanın bu hafta raporu henüz gönderilmedi.</div>}
           </section>
 
