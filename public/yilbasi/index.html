@@ -100,17 +100,31 @@ $('tree').innerHTML=s;
 $('woods').innerHTML=[40,85,120,300,340,560,600,880,925,1090,1130,1165].map((x,i)=>{const h=60+i*17%35;return`<path d="M${x} ${170-h}q8 ${h*.6} 26 ${h}h-52q18-${h*.4} 26-${h}z"/>`}).join('');
 $('homes').innerHTML=[[180,120],[425,112],[745,108],[1000,104]].map(([x,y])=>`<path d="M${x} ${y}h64v60h-64z" fill="#6b1b30"/><path d="M${x-9} ${y+3}l41-34 41 34z" fill="#fff0e8"/><path d="M${x+10} ${y+16}h16v18h-16zM${x+38} ${y+16}h16v18h-16z" fill="#ffd45e"/>`).join('');
 // ses
-let ac,sound=true;
-const note=(f,at=0,v=.16)=>{if(!sound)return;try{ac??=new(window.AudioContext||webkitAudioContext)();ac.resume();const t=ac.currentTime+at;
- [[1,v],[2.76,v*.25]].forEach(([k,g])=>{const o=ac.createOscillator(),a=ac.createGain();o.frequency.value=f*k;a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(g,t+.01);a.gain.exponentialRampToValueAtTime(.0001,t+1.3);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+1.4)})}catch{}};
-$('snd').onclick=()=>{sound=!sound;$('snd').textContent=sound?'Ses açık':'Ses kapalı';$('snd').setAttribute('aria-pressed',sound);if(!sound&&ac){ac.close();ac=null}};
+let ac,out,hush,sound=true;
+// iPhone sessiz moddayken de çalsın: oturumu "playback" yap; eski iOS'ta sessiz bir <audio> aynı işi görür
+const wake=()=>{
+ if(!ac){
+  if(navigator.audioSession)try{navigator.audioSession.type='playback'}catch{}
+  else if(/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>0){
+   const n=8000,b=new Uint8Array(44+n).fill(128),d=new DataView(b.buffer),w=(o,t)=>[...t].forEach((c,i)=>b[o+i]=c.charCodeAt(0));
+   w(0,'RIFF');d.setUint32(4,36+n,true);w(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,8000,true);d.setUint32(28,8000,true);d.setUint16(32,1,true);d.setUint16(34,8,true);w(36,'data');d.setUint32(40,n,true);
+   hush=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));hush.loop=true}
+  ac=new(window.AudioContext||webkitAudioContext)();out=ac.createGain();out.gain.value=3.2;out.connect(ac.createDynamicsCompressor()).connect(ac.destination)}
+ if(ac.state!=='running')ac.resume().catch(()=>{});
+ if(hush?.paused)hush.play().catch(()=>{})};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hush?.pause()});
+// telefonlar sesi ancak dokunuşla açar
+for(const e of['touchend','click'])addEventListener(e,()=>{if(sound)try{wake()}catch{}},true);
+const note=(f,at=0,v=.16)=>{if(!sound)return;try{wake();const t=ac.currentTime+at;
+ [[1,v],[2.76,v*.25]].forEach(([k,g])=>{const o=ac.createOscillator(),a=ac.createGain();o.frequency.value=f*k;a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(g,t+.01);a.gain.exponentialRampToValueAtTime(.0001,t+1.3);o.connect(a).connect(out);o.start(t);o.stop(t+1.4)})}catch{}};
+$('snd').onclick=()=>{sound=!sound;$('snd').textContent=sound?'Ses açık':'Ses kapalı';$('snd').setAttribute('aria-pressed',sound);if(sound)note(784);else{hush?.pause();if(ac){ac.close();ac=null}}};
 // akış
 const orn=[...document.querySelectorAll('.orn')],got=new Set();let lit=false;
 const count=()=>{$('count').hidden=false;$('count').textContent=got.size===7?'Hoş geldin 2027':`${got.size} / 7 dilek toplandı`};
 const light=quiet=>{if(lit)return;lit=true;$('go').hidden=true;
  const L=[...document.querySelectorAll('.L')].sort((a,b)=>b.lastChild.getAttribute('cy')-a.lastChild.getAttribute('cy')),gap=quiet||calm?0:55;
  L.forEach((l,i)=>setTimeout(()=>l.classList.add('on'),i*gap));
- if(!quiet)[262,330,392,523,659,784].forEach((f,i)=>note(f,i*.27,.1));
+ if(!quiet)[523,659,784,1047,1319,1568].forEach((f,i)=>note(f,i*.27,.1));
  setTimeout(()=>{m.classList.add('on');m.style.setProperty('--a',.38);$('sp').setAttribute('fill','#ffd45e');orn.forEach(o=>o.setAttribute('tabindex',0));
   $('t').textContent='Mutlu yıllar!';$('p').textContent='Bu ağaca senin için yedi dilek astım. Süslere dokun, hepsini topla.';count()},L.length*gap+100)};
 const open=i=>{if(!m.classList.contains('on'))return;const first=!got.has(i);got.add(i);orn[i].classList.add('got');
